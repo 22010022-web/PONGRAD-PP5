@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+body {
+  color: var(--foreground);
+  background: linear-gradient(135deg, #f1f5f9 0%, #e0f2fe 52%, #d1fae5 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Glassmorphism Theme (Sapphire-Teal-Emerald) */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 32px 0 rgba(13, 148, 136, 0.07);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 20px 0 rgba(15, 23, 42, 0.05);
+}
+
+.glass-input {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(203, 213, 225, 0.75);
+  transition: all 0.15s ease;
+}
+
+.glass-input:focus {
+  outline: none;
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+
+/* A4 Official Document Preview (PP.5 / PP.6) */
+.a4-sheet {
+  font-family: var(--font-sarabun), "Sarabun", sans-serif;
+  background: #ffffff;
+  color: #0f172a;
+  width: 100%;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 15mm;
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.14);
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.a4-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.a4-table th,
+.a4-table td {
+  border: 1px solid #334155;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-sarabun), "Sarabun", sans-serif !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .glass-panel,
+  .glass-card {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .a4-sheet {
+    max-width: none !important;
+    width: 100% !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
+  .a4-page-break {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .a4-page-break:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .a4-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

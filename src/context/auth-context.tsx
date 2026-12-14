@@ -1,0 +1,407 @@
+"use client";
+
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+import { User } from "@supabase/supabase-js";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  AcademicYear,
+  Classroom,
+  DEFAULT_ACADEMIC_YEAR,
+  FALLBACK_TEACHERS_ROSTER,
+  Profile,
+  TeacherRoster,
+  UserRole,
+} from "@/types/database";
+
+const FALLBACK_CLASSROOMS: Classroom[] = [
+  {
+    id: "20000000-0000-0000-2569-000000000101",
+    academic_year_id: DEFAULT_ACADEMIC_YEAR.id,
+    grade_level: "ประถมศึกษาปีที่ 1",
+    room_number: "1",
+    homeroom_teacher_1_name: "นางสาวณิชนันทน์ การบุญ",
+    homeroom_teacher_2_name: null,
+  },
+  {
+    id: "20000000-0000-0000-2569-000000000201",
+    academic_year_id: DEFAULT_ACADEMIC_YEAR.id,
+    grade_level: "ประถมศึกษาปีที่ 2",
+    room_number: "1",
+    homeroom_teacher_1_name: "นางสาวกชกร อรัญวัชน์",
+    homeroom_teacher_2_name: null,
+  },
+  {
+    id: "20000000-0000-0000-2569-000000000301",
+    academic_year_id: DEFAULT_ACADEMIC_YEAR.id,
+    grade_level: "ประถมศึกษาปีที่ 3",
+    room_number: "1",
+    homeroom_teacher_1_name: "นางสาวรักชนก โสภักต์",
+    homeroom_teacher_2_name: null,
+  },
+  {
+    id: "20000000-0000-0000-2569-000000000401",
+    academic_year_id: DEFAULT_ACADEMIC_YEAR.id,
+    grade_level: "ประถมศึกษาปีที่ 4",
+    room_number: "1",
+    homeroom_teacher_1_name: "นางสาวมณีมัญชุ์ ศาสตร์ทรัพย์",
+    homeroom_teacher_2_name: null,
+  },
+  {
+    id: "20000000-0000-0000-2569-000000000501",
+    academic_year_id: DEFAULT_ACADEMIC_YEAR.id,
+    grade_level: "ประถมศึกษาปีที่ 5",
+    room_number: "1",
+    homeroom_teacher_1_name: "นายณัฐวุฒิ คำจันทร์",
+    homeroom_teacher_2_name: null,
+  },
+  {
+    id: "20000000-0000-0000-2569-000000000601",
+    academic_year_id: DEFAULT_ACADEMIC_YEAR.id,
+    grade_level: "ประถมศึกษาปีที่ 6",
+    room_number: "1",
+    homeroom_teacher_1_name: "นางสาวชมพูนุท บุญอากาศ",
+    homeroom_teacher_2_name: "นางสาวจันทนิภา เขียวละลิ้ม",
+  },
+];
+
+function translateAuthError(message: string): string {
+  const msg = (message || "").toLowerCase();
+  if (msg.includes("email not confirmed")) {
+    return "บัญชีนี้ยังไม่ได้รับการยืนยันอีเมล — กรุณากดปุ่ม 'คัดลอกโค้ด SQL' ด้านบนไป Run ใน Supabase SQL Editor เพื่อเปิดระบบ Auto-Confirm ทันที";
+  }
+  if (msg.includes("invalid login credentials")) {
+    return "อีเมลหรือรหัสผ่านไม่ถูกต้อง (หากยังไม่เคยสมัคร กรุณาเลือกแท็บ 'ลงทะเบียนครู/บุคลากร')";
+  }
+  if (msg.includes("user already registered")) {
+    return "อีเมลนี้ได้ลงทะเบียนไว้แล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านเดิม หรือใช้เมนู 'ลืมรหัสผ่าน?'";
+  }
+  if (msg.includes("password should be at least")) {
+    return "รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร";
+  }
+  return message || "เกิดข้อผิดพลาดในการดำเนินการ";
+}
+
+interface AuthContextType {
+  user: User | null;
+  profile: Profile | null;
+  teacher: TeacherRoster | null;
+  teachersRoster: TeacherRoster[];
+  academicYears: AcademicYear[];
+  activeYear: AcademicYear;
+  classrooms: Classroom[];
+  selectedClassroomId: string;
+  selectedClassroom: Classroom | null;
+  setSelectedClassroomId: (id: string) => void;
+  isLoading: boolean;
+  isManager: boolean; // admin | director | academic_head
+  isConfigured: boolean;
+  isSchemaReady: boolean;
+  checkSchema: () => Promise<void>;
+  refreshAcademicContext: () => Promise<void>;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+    role: UserRole,
+    teacherId?: string,
+    teacherName?: string
+  ) => Promise<{ error: Error | null }>;
+  signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [teacher, setTeacher] = useState<TeacherRoster | null>(null);
+  const [teachersRoster, setTeachersRoster] = useState<TeacherRoster[]>(
+    FALLBACK_TEACHERS_ROSTER
+  );
+  const [academicYears, setAcademicYears] = useState<AcademicYear[]>([
+    DEFAULT_ACADEMIC_YEAR,
+  ]);
+  const [activeYear, setActiveYear] = useState<AcademicYear>(
+    DEFAULT_ACADEMIC_YEAR
+  );
+  const [classrooms, setClassrooms] = useState<Classroom[]>(
+    FALLBACK_CLASSROOMS
+  );
+  const [selectedClassroomId, setSelectedClassroomIdState] = useState<string>(
+    "20000000-0000-0000-2569-000000000601"
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isSchemaReady, setIsSchemaReady] = useState<boolean>(true);
+
+  const isConfigured = isSupabaseConfigured();
+
+  const setSelectedClassroomId = useCallback((id: string) => {
+    setSelectedClassroomIdState(id);
+    if (typeof window !== "undefined" && id) {
+      window.localStorage.setItem("pp5_selected_classroom_id", id);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem("pp5_selected_classroom_id");
+      if (saved) setSelectedClassroomIdState(saved);
+    }
+  }, []);
+
+  const checkSchema = useCallback(async () => {
+    if (!isConfigured) {
+      setIsSchemaReady(false);
+      return;
+    }
+    try {
+      const { error } = await supabase
+        .from("academic_years")
+        .select("id")
+        .limit(1);
+      if (
+        error &&
+        (error.code === "42P01" ||
+          error.code === "PGRST205" ||
+          error.message?.includes("does not exist"))
+      ) {
+        setIsSchemaReady(false);
+      } else {
+        setIsSchemaReady(true);
+      }
+    } catch {
+      // Ignore transient network errors
+    }
+  }, [isConfigured]);
+
+  const refreshAcademicContext = useCallback(async () => {
+    if (!isConfigured) return;
+
+    try {
+      const [yearsRes, teachersRes] = await Promise.all([
+        supabase
+          .from("academic_years")
+          .select("*")
+          .order("year_be", { ascending: false }),
+        supabase
+          .from("teachers")
+          .select("*")
+          .eq("is_active", true)
+          .order("display_order", { ascending: true }),
+      ]);
+
+      if (!teachersRes.error && teachersRes.data && teachersRes.data.length > 0) {
+        setTeachersRoster(teachersRes.data as TeacherRoster[]);
+      }
+
+      if (!yearsRes.error && yearsRes.data && yearsRes.data.length > 0) {
+        const years = yearsRes.data as AcademicYear[];
+        setAcademicYears(years);
+        const currentActive =
+          years.find((y) => y.is_active) || years[0] || DEFAULT_ACADEMIC_YEAR;
+        setActiveYear(currentActive);
+
+        const { data: roomsData, error: roomsErr } = await supabase
+          .from("classrooms")
+          .select("*")
+          .eq("academic_year_id", currentActive.id)
+          .order("grade_level", { ascending: true })
+          .order("room_number", { ascending: true });
+
+        if (!roomsErr && roomsData) {
+          const rooms = roomsData as Classroom[];
+          setClassrooms(rooms);
+          if (rooms.length > 0) {
+            setSelectedClassroomIdState((prev) => {
+              if (prev && rooms.some((r) => r.id === prev)) return prev;
+              const p6 = rooms.find((r) =>
+                r.grade_level.includes("ประถมศึกษาปีที่ 6")
+              );
+              return p6 ? p6.id : rooms[0].id;
+            });
+          } else {
+            setSelectedClassroomIdState("");
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Failed loading academic context:", err);
+    }
+  }, [isConfigured]);
+
+  const fetchProfileAndTeacher = useCallback(async (currentUser: User) => {
+    try {
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (profileData) {
+        const typedProfile = profileData as Profile;
+        setProfile(typedProfile);
+
+        if (typedProfile.teacher_id) {
+          const { data: teacherData } = await supabase
+            .from("teachers")
+            .select("*")
+            .eq("id", typedProfile.teacher_id)
+            .maybeSingle();
+          if (teacherData) {
+            setTeacher(teacherData as TeacherRoster);
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching profile:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isConfigured) {
+      setIsLoading(false);
+      setIsSchemaReady(false);
+      return;
+    }
+
+    checkSchema();
+    refreshAcademicContext();
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        fetchProfileAndTeacher(session.user).finally(() => setIsLoading(false));
+      } else {
+        setIsLoading(false);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        fetchProfileAndTeacher(session.user);
+      } else {
+        setProfile(null);
+        setTeacher(null);
+      }
+      setIsLoading(false);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [isConfigured, checkSchema, refreshAcademicContext, fetchProfileAndTeacher]);
+
+  const signIn = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) {
+      return { error: new Error(translateAuthError(error.message)) };
+    }
+    return { error: null };
+  };
+
+  const signUp = async (
+    email: string,
+    password: string,
+    fullName: string,
+    role: UserRole,
+    teacherId?: string,
+    teacherName?: string
+  ) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        data: {
+          full_name: fullName.trim(),
+          role,
+          teacher_id: teacherId || null,
+          teacher_name: teacherName || fullName.trim(),
+        },
+      },
+    });
+
+    if (error) {
+      return { error: new Error(translateAuthError(error.message)) };
+    }
+
+    if (data.user && !data.session) {
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (signInErr) {
+        return { error: new Error(translateAuthError(signInErr.message)) };
+      }
+    }
+
+    return { error: null };
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfile(null);
+    setTeacher(null);
+  };
+
+  const isManager =
+    profile?.role === "admin" ||
+    profile?.role === "director" ||
+    profile?.role === "academic_head" ||
+    !isConfigured;
+
+  const selectedClassroom =
+    classrooms.find((c) => c.id === selectedClassroomId) ||
+    classrooms[0] ||
+    null;
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        teacher,
+        teachersRoster,
+        academicYears,
+        activeYear,
+        classrooms,
+        selectedClassroomId: selectedClassroom?.id || "",
+        selectedClassroom,
+        setSelectedClassroomId,
+        isLoading,
+        isManager,
+        isConfigured,
+        isSchemaReady,
+        checkSchema,
+        refreshAcademicContext,
+        signIn,
+        signUp,
+        signOut,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}
