@@ -165,30 +165,30 @@ export default function ReportTerm1Page() {
                 className="a4-sheet a4-page-break text-[12px] leading-snug text-black"
               >
                 {/* Official School Header with Logo on Left */}
-                <div className="relative flex items-center justify-center pb-2.5 border-b-2 border-black">
+                <div className="relative flex items-center justify-center pb-2 border-b-2 border-black">
                   {schoolLogo && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={schoolLogo.image_data_url}
                       alt="ตราประจำโรงเรียน"
-                      className="h-[60px] w-[60px] object-contain absolute left-1 top-0"
+                      className="h-[50px] w-[50px] object-contain absolute left-1 top-0"
                     />
                   )}
-                  <div className="text-center space-y-0.5 px-16">
-                    <h2 className="text-[16.5px] font-bold text-black">
+                  <div className="text-center space-y-0.5 px-14">
+                    <h2 className="text-[16px] font-bold text-black">
                       ใบรายงานผลการพัฒนาคุณภาพผู้เรียน ภาคเรียนที่ 1 (กลางปี)
                     </h2>
-                    <p className="text-[15px] font-bold text-black">
+                    <p className="text-[14.5px] font-bold text-black">
                       {activeYear.school_name}
                     </p>
-                    <p className="text-[11.5px] font-medium text-black">
+                    <p className="text-[11px] font-medium text-black">
                       {activeYear.district_name} · {activeYear.address}
                     </p>
                   </div>
                 </div>
 
                 {/* Student Metadata Lines */}
-                <div className="mt-2.5 mb-3 space-y-1 text-[12.5px]">
+                <div className="mt-2 mb-2 space-y-1 text-[12px]">
                   <div className="flex items-baseline justify-between gap-4">
                     <div className="flex items-baseline gap-2 flex-1">
                       <span className="font-bold shrink-0">ชื่อ - นามสกุล</span>
@@ -252,27 +252,27 @@ export default function ReportTerm1Page() {
 
                       return (
                         <tr key={sub.id}>
-                          <td className="py-1 px-1 text-center">{idx + 1}</td>
-                          <td className="py-1 px-1.5 text-center whitespace-nowrap">
+                          <td className="py-[2.5px] px-1 text-center">{idx + 1}</td>
+                          <td className="py-[2.5px] px-1.5 text-center whitespace-nowrap">
                             {sub.subject_code}
                           </td>
-                          <td className="py-1 px-2 text-left">
+                          <td className="py-[2.5px] px-2 text-left">
                             {sub.subject_name}
                           </td>
-                          <td className="py-1 px-1 text-center whitespace-nowrap text-[10.5px]">
+                          <td className="py-[2.5px] px-1 text-center whitespace-nowrap text-[10px]">
                             {sub.subject_type}
                           </td>
-                          <td className="py-1 px-1 text-center">
+                          <td className="py-[2.5px] px-1 text-center">
                             {sub.hours_per_year}
                           </td>
                           {/* วิชากิจกรรมเว้นว่างช่องคะแนนตามต้นฉบับ */}
-                          <td className="py-1 px-1 text-center">
+                          <td className="py-[2.5px] px-1 text-center">
                             {isActivity ? "" : "50"}
                           </td>
-                          <td className="py-1 px-1 text-center font-semibold">
+                          <td className="py-[2.5px] px-1 text-center font-semibold">
                             {isActivity ? "" : isInactive ? "-" : t1Score}
                           </td>
-                          <td className="py-1 px-1 text-center">
+                          <td className="py-[2.5px] px-1 text-center">
                             {isActivity ? "" : isInactive ? "-" : `${pct}%`}
                           </td>
                         </tr>
@@ -328,59 +328,61 @@ export default function ReportTerm1Page() {
                 </div>
 
                 {/* Parent Feedback Box */}
-                <div className="mt-3 border border-black p-2.5 space-y-2 text-[11.5px] a4-avoid-break">
+                <div className="mt-2.5 border border-black p-2 space-y-1.5 text-[11px] a4-avoid-break">
                   <div className="font-bold">ความคิดเห็นของผู้ปกครอง:</div>
-                  <div className="border-b border-dotted border-black h-4" />
-                  <div className="border-b border-dotted border-black h-4" />
+                  <div className="border-b border-dotted border-black h-3.5" />
+                  <div className="border-b border-dotted border-black h-3.5" />
                 </div>
 
-                {/* Official Signatures Block */}
-                <div className="mt-auto pt-5 space-y-4 text-[11.5px] a4-avoid-break">
-                  <div className="grid grid-cols-2 gap-8 text-center">
-                    <div className="space-y-1">
-                      {teacher1Sig && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={teacher1Sig.image_data_url}
-                          alt="ลายเซ็นครูประจำชั้น"
-                          className="h-8 mx-auto object-contain -mb-1.5"
-                        />
-                      )}
-                      <div>ลงชื่อ................................................................</div>
-                      <div>({homeroomTeacher})</div>
-                      <div>ครูประจำชั้น {formatShortClassroom(selectedClassroom)}</div>
-                      <div className="text-[10.5px]">
-                        วันที่........เดือน........................พ.ศ...........
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="h-8" />
-                      <div>ลงชื่อ................................................................</div>
-                      <div>(................................................................)</div>
-                      <div>ผู้ปกครองนักเรียน</div>
-                      <div className="text-[10.5px]">
-                        วันที่........เดือน........................พ.ศ...........
-                      </div>
+                {/* Official Signatures Block (3 columns on 1 compact row so it never overflows to page 2) */}
+                <div className="mt-auto pt-4 grid grid-cols-3 gap-4 text-center text-[11px] a4-avoid-break">
+                  <div className="space-y-0.5">
+                    {teacher1Sig ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={teacher1Sig.image_data_url}
+                        alt="ลายเซ็นครูประจำชั้น"
+                        className="h-7 mx-auto object-contain -mb-1"
+                      />
+                    ) : (
+                      <div className="h-6" />
+                    )}
+                    <div>ลงชื่อ...........................................</div>
+                    <div className="font-semibold">({homeroomTeacher})</div>
+                    <div>ครูประจำชั้น {formatShortClassroom(selectedClassroom)}</div>
+                    <div className="text-[10px]">
+                      วันที่.......เดือน...................พ.ศ..........
                     </div>
                   </div>
 
-                  <div className="text-center space-y-1 pt-1">
-                    {directorSig && (
+                  <div className="space-y-0.5">
+                    <div className="h-6" />
+                    <div>ลงชื่อ...........................................</div>
+                    <div>(...........................................)</div>
+                    <div>ผู้ปกครองนักเรียน</div>
+                    <div className="text-[10px]">
+                      วันที่.......เดือน...................พ.ศ..........
+                    </div>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    {directorSig ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={directorSig.image_data_url}
                         alt="ลายเซ็นผู้อำนวยการ"
-                        className="h-8 mx-auto object-contain -mb-1.5"
+                        className="h-7 mx-auto object-contain -mb-1"
                       />
+                    ) : (
+                      <div className="h-6" />
                     )}
-                    <div>ลงชื่อ................................................................ ผู้อำนวยการ</div>
+                    <div>ลงชื่อ...........................................</div>
                     <div className="font-semibold">
-                      ( {activeYear.director_name || "นางสาวอำพร คงเจริญ"} )
+                      ({activeYear.director_name || "นางสาวอำพร คงเจริญ"})
                     </div>
                     <div>ผู้อำนวยการ{activeYear.school_name}</div>
-                    <div className="text-[10.5px]">
-                      วันที่........เดือน........................พ.ศ...........
+                    <div className="text-[10px]">
+                      วันที่.......เดือน...................พ.ศ..........
                     </div>
                   </div>
                 </div>

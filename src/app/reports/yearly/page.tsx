@@ -174,34 +174,34 @@ export default function ReportYearlyPage() {
                 className="a4-sheet a4-page-break text-[11px] leading-snug text-black"
               >
                 {/* Official School Header with Logo Left & ปพ.6 Right */}
-                <div className="relative flex items-center justify-center pb-2 border-b-2 border-black">
+                <div className="relative flex items-center justify-center pb-1.5 border-b-2 border-black">
                   {schoolLogo && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={schoolLogo.image_data_url}
                       alt="ตราประจำโรงเรียน"
-                      className="h-[54px] w-[54px] object-contain absolute left-1 top-0"
+                      className="h-[46px] w-[46px] object-contain absolute left-1 top-0"
                     />
                   )}
-                  <div className="absolute right-0 top-0 border border-black px-2.5 py-0.5 text-[11.5px] font-bold">
+                  <div className="absolute right-0 top-0 border border-black px-2 py-0.5 text-[11px] font-bold">
                     ปพ.6
                   </div>
-                  <div className="text-center space-y-0.5 px-16">
-                    <h2 className="text-[15.5px] font-bold text-black">
+                  <div className="text-center space-y-0 px-14">
+                    <h2 className="text-[14.5px] font-bold text-black">
                       แบบรายงานผลการพัฒนาคุณภาพผู้เรียนรายบุคคล ประจำปีการศึกษา{" "}
                       {activeYear.year_be}
                     </h2>
-                    <p className="text-[14px] font-bold text-black">
+                    <p className="text-[13.5px] font-bold text-black">
                       {activeYear.school_name}
                     </p>
-                    <p className="text-[11px] text-black">
+                    <p className="text-[10.5px] text-black">
                       {activeYear.district_name} · {activeYear.address}
                     </p>
                   </div>
                 </div>
 
                 {/* Student Metadata Lines */}
-                <div className="mt-1.5 mb-2 space-y-0.5 text-[11.5px]">
+                <div className="mt-1 mb-1.5 space-y-0.5 text-[11px]">
                   <div className="flex items-baseline justify-between gap-4">
                     <div className="flex items-baseline gap-2 flex-1">
                       <span className="font-bold shrink-0">ชื่อ - นามสกุล</span>
@@ -242,18 +242,18 @@ export default function ReportYearlyPage() {
                 </div>
 
                 {/* Yearly Subject Grades Table */}
-                <table className="a4-table text-[10px]">
+                <table className="a4-table text-[9.5px]">
                   <thead>
                     <tr className="bg-[#f8d7be] font-bold text-black">
-                      <th className="py-1 px-1 text-center w-8">ที่</th>
-                      <th className="py-1 px-1 text-center w-14">รหัสวิชา</th>
-                      <th className="py-1 px-2 text-center">รายวิชา</th>
-                      <th className="py-1 px-1 text-center w-14">ประเภทวิชา</th>
-                      <th className="py-1 px-1 text-center w-11">ชั่วโมง</th>
-                      <th className="py-1 px-1 text-center w-14">เทอม 1 (50)</th>
-                      <th className="py-1 px-1 text-center w-14">เทอม 2 (50)</th>
-                      <th className="py-1 px-1 text-center w-14">รวม (100)</th>
-                      <th className="py-1 px-1 text-center w-14">ผลการเรียน</th>
+                      <th className="py-0.5 px-1 text-center w-7">ที่</th>
+                      <th className="py-0.5 px-1 text-center w-14">รหัสวิชา</th>
+                      <th className="py-0.5 px-1.5 text-center">รายวิชา</th>
+                      <th className="py-0.5 px-1 text-center w-14">ประเภทวิชา</th>
+                      <th className="py-0.5 px-1 text-center w-10">ชั่วโมง</th>
+                      <th className="py-0.5 px-1 text-center w-13">เทอม 1 (50)</th>
+                      <th className="py-0.5 px-1 text-center w-13">เทอม 2 (50)</th>
+                      <th className="py-0.5 px-1 text-center w-13">รวม (100)</th>
+                      <th className="py-0.5 px-1 text-center w-14">ผลการเรียน</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -262,41 +262,41 @@ export default function ReportYearlyPage() {
                       const calc = rec.bySubject[sub.id];
                       return (
                         <tr key={sub.id}>
-                          <td className="py-[2px] px-1 text-center">{idx + 1}</td>
-                          <td className="py-[2px] px-1 text-center whitespace-nowrap">
+                          <td className="py-[1.5px] px-1 text-center">{idx + 1}</td>
+                          <td className="py-[1.5px] px-1 text-center whitespace-nowrap">
                             {sub.subject_code}
                           </td>
-                          <td className="py-[2px] px-1.5 text-left">
+                          <td className="py-[1.5px] px-1.5 text-left">
                             {sub.subject_name}
                           </td>
-                          <td className="py-[2px] px-1 text-center whitespace-nowrap text-[9.5px]">
+                          <td className="py-[1.5px] px-1 text-center whitespace-nowrap text-[9px]">
                             {sub.subject_type}
                           </td>
-                          <td className="py-[2px] px-1 text-center">
+                          <td className="py-[1.5px] px-1 text-center">
                             {sub.hours_per_year}
                           </td>
-                          <td className="py-[2px] px-1 text-center">
+                          <td className="py-[1.5px] px-1 text-center">
                             {isActivity
                               ? "-"
                               : isInactive
                                 ? "-"
                                 : calc?.term1.termTotal ?? 0}
                           </td>
-                          <td className="py-[2px] px-1 text-center">
+                          <td className="py-[1.5px] px-1 text-center">
                             {isActivity
                               ? "-"
                               : isInactive
                                 ? "-"
                                 : calc?.term2.termTotal ?? 0}
                           </td>
-                          <td className="py-[2px] px-1 text-center font-semibold">
+                          <td className="py-[1.5px] px-1 text-center font-semibold">
                             {isActivity
                               ? "-"
                               : isInactive
                                 ? "-"
                                 : calc?.yearTotal ?? 0}
                           </td>
-                          <td className="py-[2px] px-1 text-center font-bold">
+                          <td className="py-[1.5px] px-1 text-center font-bold">
                             {calc?.grade ?? "-"}
                           </td>
                         </tr>
@@ -518,58 +518,64 @@ export default function ReportYearlyPage() {
                 </div>
 
                 {/* Official Signatures (Consistent Pongrad School Style) */}
-                <div className="mt-auto pt-3 grid grid-cols-3 gap-4 text-center text-[10.5px] a4-avoid-break">
+                <div className="mt-auto pt-2 grid grid-cols-3 gap-4 text-center text-[10px] a4-avoid-break">
                   <div className="space-y-0.5">
-                    {teacher1Sig && (
+                    {teacher1Sig ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={teacher1Sig.image_data_url}
                         alt="ลายเซ็นครูประจำชั้น"
-                        className="h-8 mx-auto object-contain -mb-1.5"
+                        className="h-7 mx-auto object-contain -mb-1"
                       />
+                    ) : (
+                      <div className="h-5" />
                     )}
                     <div>ลงชื่อ...........................................</div>
                     <div className="font-semibold">({homeroomTeacher})</div>
                     <div>ครูประจำชั้น {formatShortClassroom(selectedClassroom)}</div>
-                    <div className="text-[9.5px]">
+                    <div className="text-[9px]">
                       วันที่.......เดือน...................พ.ศ..........
                     </div>
                   </div>
 
                   <div className="space-y-0.5">
-                    {academicSig && (
+                    {academicSig ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={academicSig.image_data_url}
                         alt="ลายเซ็นหัวหน้างานวัดผล"
-                        className="h-8 mx-auto object-contain -mb-1.5"
+                        className="h-7 mx-auto object-contain -mb-1"
                       />
+                    ) : (
+                      <div className="h-5" />
                     )}
                     <div>ลงชื่อ...........................................</div>
                     <div className="font-semibold">
                       ({activeYear.academic_head_name || "นางสาวชมพูนุท บุญอากาศ"})
                     </div>
                     <div>หัวหน้างานวัดผล/หัวหน้าวิชาการ</div>
-                    <div className="text-[9.5px]">
+                    <div className="text-[9px]">
                       วันที่.......เดือน...................พ.ศ..........
                     </div>
                   </div>
 
                   <div className="space-y-0.5">
-                    {directorSig && (
+                    {directorSig ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={directorSig.image_data_url}
                         alt="ลายเซ็นผู้อำนวยการ"
-                        className="h-8 mx-auto object-contain -mb-1.5"
+                        className="h-7 mx-auto object-contain -mb-1"
                       />
+                    ) : (
+                      <div className="h-5" />
                     )}
                     <div>ลงชื่อ...........................................</div>
                     <div className="font-semibold">
                       ({activeYear.director_name || "นางสาวอำพร คงเจริญ"})
                     </div>
                     <div>ผู้อำนวยการ{activeYear.school_name}</div>
-                    <div className="text-[9.5px]">
+                    <div className="text-[9px]">
                       วันที่.......เดือน...................พ.ศ..........
                     </div>
                   </div>
