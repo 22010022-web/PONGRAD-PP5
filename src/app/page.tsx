@@ -119,14 +119,17 @@ export default function DashboardPage() {
               <span>ระดับประถมศึกษา (ป.1–ป.6)</span>
             </div>
             <h1 className="font-display font-bold text-xl sm:text-2xl text-slate-800">
-              ระบบบันทึกผลการเรียน ปพ.5 ออนไลน์ · {activeYear.school_name}
+              ระบบบันทึกผลการเรียน ปพ.5 ออนไลน์
             </h1>
+            <p className="text-sm sm:text-base font-bold text-teal-800 mt-0.5">
+              {activeYear.school_name}
+            </p>
             <p className="text-xs sm:text-sm text-slate-600 mt-1">
               {activeYear.district_name} · ที่อยู่ {activeYear.address}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap lg:flex-nowrap shrink-0 gap-2">
             <Link
               href="/students"
               className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-1.5"
