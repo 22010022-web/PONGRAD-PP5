@@ -32,6 +32,11 @@ export default function ESignaturePanel() {
   const slots = useMemo<SignerSlot[]>(() => {
     const list: SignerSlot[] = [
       {
+        key: "school_logo",
+        name: activeYear.school_name || "ตราประจำโรงเรียน",
+        roleLabel: "โลโก้ / ตราประจำโรงเรียน (แสดงบน ปพ.5, ปพ.6 และหัวเว็บ)",
+      },
+      {
         key: "director",
         name: activeYear.director_name || "นางสาวอำพร คงเจริญ",
         roleLabel: `ผู้อำนวยการ${activeYear.school_name}`,

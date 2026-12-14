@@ -460,7 +460,7 @@ export default function SettingsPage() {
             }`}
           >
             <PenLine className="w-3.5 h-3.5" />
-            <span>ลายเซ็น PNG</span>
+            <span>โลโก้ &amp; ลายเซ็น</span>
           </button>
         </div>
         </div>

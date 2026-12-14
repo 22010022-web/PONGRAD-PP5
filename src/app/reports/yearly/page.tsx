@@ -36,6 +36,7 @@ export default function ReportYearlyPage() {
     : undefined;
   const academicSig = signatures["academic_head"];
   const directorSig = signatures["director"];
+  const schoolLogo = signatures["school_logo"];
 
   const [selectedStudentId, setSelectedStudentId] = useState<string>("all");
 
@@ -175,6 +176,14 @@ export default function ReportYearlyPage() {
                       ปพ.6
                     </span>
                   </div>
+                  {schoolLogo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={schoolLogo.image_data_url}
+                      alt="ตราประจำโรงเรียน"
+                      className="h-12 w-12 mx-auto object-contain mb-1"
+                    />
+                  )}
                   <h2 className="text-[16px] font-bold text-black">
                     แบบรายงานผลการพัฒนาคุณภาพผู้เรียนรายบุคคล ประจำปีการศึกษา{" "}
                     {activeYear.year_be}

@@ -10,6 +10,7 @@ import {
 } from "@/types/database";
 import { SetupBanner } from "@/components/setup-banner";
 import Footer from "@/components/footer";
+import { useESignatures } from "@/lib/use-e-signatures";
 import {
   LayoutDashboard,
   Settings,
@@ -138,6 +139,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     signOut,
   } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { signatures } = useESignatures();
+  const schoolLogo = signatures["school_logo"];
 
   const visibleNavItems = NAV_ITEMS.filter(
     (item) => !item.managerOnly || isManager
@@ -167,9 +170,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 href="/"
                 className="flex items-center gap-2.5 px-1.5 py-2 rounded-2xl hover:bg-white/60 transition-colors mb-4"
               >
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-600 via-sky-600 to-indigo-600 flex items-center justify-center text-white shadow-md shrink-0">
-                  <GraduationCap className="w-5 h-5" />
-                </div>
+                {schoolLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={schoolLogo.image_data_url}
+                    alt="โลโก้โรงเรียน"
+                    className="w-10 h-10 rounded-xl object-contain bg-white/90 p-0.5 shadow-sm shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-600 via-sky-600 to-indigo-600 flex items-center justify-center text-white shadow-md shrink-0">
+                    <GraduationCap className="w-5 h-5" />
+                  </div>
+                )}
                 <div className="min-w-0">
                   <div className="font-display font-bold text-slate-800 text-sm leading-tight">
                     ปพ.5 ออนไลน์ (ประถม)

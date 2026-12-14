@@ -39,6 +39,7 @@ export default function ReportCoverPage() {
     : undefined;
   const academicSig = signatures["academic_head"];
   const directorSig = signatures["director"];
+  const schoolLogo = signatures["school_logo"];
 
   const studentCounts = useMemo(() => {
     const active = students.filter((s) => s.status === "active");
@@ -150,6 +151,14 @@ export default function ReportCoverPage() {
 
           {/* Official Ministry of Education / OBEC Header */}
           <div className="text-center space-y-0.5 pb-3 border-b-2 border-black">
+            {schoolLogo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={schoolLogo.image_data_url}
+                alt="ตราประจำโรงเรียน"
+                className="h-16 w-16 mx-auto object-contain mb-1.5"
+              />
+            )}
             <h2 className="text-[18px] font-bold text-black">
               แบบบันทึกผลการพัฒนาคุณภาพผู้เรียน (ปพ.5)
             </h2>

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
+import { useESignatures } from "@/lib/use-e-signatures";
 import {
   Lock,
   Mail,
@@ -18,6 +19,8 @@ import {
 export default function LoginPage() {
   const router = useRouter();
   const { user, signIn, isConfigured, activeYear, teachersRoster } = useAuth();
+  const { signatures } = useESignatures();
+  const schoolLogo = signatures["school_logo"];
 
   const [mode, setMode] = useState<"signin" | "forgot">("signin");
   const [email, setEmail] = useState("");
@@ -120,9 +123,18 @@ export default function LoginPage() {
     <div className="min-h-[calc(100vh-120px)] flex items-center justify-center py-8 px-4">
       <div className="w-full max-w-md p-6 sm:p-8 glass-panel rounded-3xl border border-white/80 shadow-xl">
         <div className="text-center mb-6">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-teal-600 via-sky-600 to-indigo-600 flex items-center justify-center text-white shadow-lg mb-3">
-            <GraduationCap className="w-8 h-8" />
-          </div>
+          {schoolLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={schoolLogo.image_data_url}
+              alt="ตราประจำโรงเรียน"
+              className="w-20 h-20 mx-auto object-contain mb-3"
+            />
+          ) : (
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-teal-600 via-sky-600 to-indigo-600 flex items-center justify-center text-white shadow-lg mb-3">
+              <GraduationCap className="w-8 h-8" />
+            </div>
+          )}
           <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-bold mb-2">
             <span>ปีการศึกษา {activeYear.year_be}</span>
             <span>•</span>

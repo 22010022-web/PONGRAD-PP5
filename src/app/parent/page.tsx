@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
+import { useESignatures } from "@/lib/use-e-signatures";
 import {
   calculateAttendanceSummary,
   calculateCharacteristicsAssessment,
@@ -52,6 +53,8 @@ interface ParentReportPayload {
 function ParentPortalContent() {
   const searchParams = useSearchParams();
   const { activeYear, isConfigured } = useAuth();
+  const { signatures } = useESignatures();
+  const schoolLogo = signatures["school_logo"];
 
   const [studentCode, setStudentCode] = useState(
     searchParams.get("code") || ""
@@ -180,9 +183,18 @@ function ParentPortalContent() {
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
       {/* Top School Banner */}
       <div className="glass-panel rounded-3xl p-6 border border-white/80 text-center space-y-2">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-600 via-sky-600 to-indigo-600 text-white flex items-center justify-center mx-auto shadow-md">
-          <GraduationCap className="w-8 h-8" />
-        </div>
+        {schoolLogo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={schoolLogo.image_data_url}
+            alt="ตราประจำโรงเรียน"
+            className="w-16 h-16 mx-auto object-contain"
+          />
+        ) : (
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-600 via-sky-600 to-indigo-600 text-white flex items-center justify-center mx-auto shadow-md">
+            <GraduationCap className="w-8 h-8" />
+          </div>
+        )}
         <h1 className="font-display font-bold text-xl sm:text-2xl text-slate-800">
           ระบบตรวจสอบผลการเรียนสำหรับผู้ปกครอง
         </h1>

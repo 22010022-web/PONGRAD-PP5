@@ -30,6 +30,7 @@ export default function ReportTerm1Page() {
     ? signatures[`classroom:${selectedClassroom.id}:teacher1`]
     : undefined;
   const directorSig = signatures["director"];
+  const schoolLogo = signatures["school_logo"];
 
   // "all" or specific studentId
   const [selectedStudentId, setSelectedStudentId] = useState<string>("all");
@@ -163,6 +164,14 @@ export default function ReportTerm1Page() {
               >
                 {/* Document Header */}
                 <div className="text-center space-y-0.5 border-b-2 border-black pb-2.5">
+                  {schoolLogo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={schoolLogo.image_data_url}
+                      alt="ตราประจำโรงเรียน"
+                      className="h-14 w-14 mx-auto object-contain mb-1"
+                    />
+                  )}
                   <h2 className="text-[17px] font-bold text-black">
                     แบบรายงานผลการพัฒนาคุณภาพผู้เรียน ภาคเรียนที่ 1 (กลางปี)
                   </h2>
