@@ -162,23 +162,23 @@ export default function ReportTerm1Page() {
                 className="a4-sheet a4-page-break space-y-4 text-[12.5px] leading-snug"
               >
                 {/* Document Header */}
-                <div className="text-center space-y-0.5 border-b-2 border-slate-800 pb-3">
-                  <h2 className="text-[17px] font-bold text-slate-900">
-                    ใบรายงานผลการพัฒนาคุณภาพผู้เรียน ภาคเรียนที่ 1 (กลางปี)
+                <div className="text-center space-y-0.5 border-b-2 border-black pb-2.5">
+                  <h2 className="text-[17px] font-bold text-black">
+                    แบบรายงานผลการพัฒนาคุณภาพผู้เรียน ภาคเรียนที่ 1 (กลางปี)
                   </h2>
-                  <p className="text-[14px] font-bold text-slate-900">
+                  <p className="text-[12px]">
+                    ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช ๒๕๕๑
+                  </p>
+                  <p className="text-[14px] font-bold text-black pt-0.5">
                     {activeYear.school_name}
                   </p>
-                  <p className="text-[11.5px] text-slate-700">
+                  <p className="text-[11.5px] text-black">
                     {activeYear.district_name} · {activeYear.address}
-                  </p>
-                  <p className="text-[12px] font-semibold text-slate-800">
-                    ปีการศึกษา {activeYear.year_be}
                   </p>
                 </div>
 
                 {/* Student Info */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 px-3.5 py-2.5 border border-slate-800 bg-slate-50/70 text-[12px]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 py-1.5 text-[12px] border-b border-black">
                   <div className="sm:col-span-2">
                     <span className="font-bold">ชื่อ - นามสกุล:</span>{" "}
                     {stu.prefix}
@@ -189,17 +189,17 @@ export default function ReportTerm1Page() {
                     {stu.student_code || "-"}
                   </div>
                   <div>
-                    <span className="font-bold">ระดับชั้น / ห้อง:</span>{" "}
+                    <span className="font-bold">ระดับชั้น:</span>{" "}
                     {selectedClassroom
-                      ? `${formatFullClassroom(selectedClassroom)}`
+                      ? formatFullClassroom(selectedClassroom)
                       : "-"}
                   </div>
                   <div>
                     <span className="font-bold">เลขที่:</span> {stu.seat_no}
                   </div>
                   <div>
-                    <span className="font-bold">วันเรียนภาคเรียนที่ 1:</span>{" "}
-                    {activeYear.term1_days} วัน
+                    <span className="font-bold">ปีการศึกษา:</span>{" "}
+                    {activeYear.year_be}
                   </div>
                 </div>
 

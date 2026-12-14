@@ -169,24 +169,26 @@ export default function ReportYearlyPage() {
                 className="a4-sheet a4-page-break space-y-3 text-[11.5px] leading-snug"
               >
                 {/* Header */}
-                <div className="text-center space-y-0.5 border-b-2 border-slate-800 pb-2">
-                  <div className="flex items-center justify-between text-[10.5px] font-bold">
-                    <span className="px-2 py-0.5 border border-slate-800">
+                <div className="text-center space-y-0.5 border-b-2 border-black pb-2">
+                  <div className="flex items-center justify-end text-[11px] font-bold">
+                    <span className="px-2.5 py-0.5 border border-black">
                       ปพ.6
                     </span>
-                    <span>ปีการศึกษา {activeYear.year_be}</span>
                   </div>
-                  <h2 className="text-[16px] font-bold text-slate-900">
+                  <h2 className="text-[16px] font-bold text-black">
                     แบบรายงานผลการพัฒนาคุณภาพผู้เรียนรายบุคคล ประจำปีการศึกษา{" "}
                     {activeYear.year_be}
                   </h2>
-                  <p className="text-[13px] font-bold text-slate-900">
+                  <p className="text-[11px]">
+                    ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช ๒๕๕๑
+                  </p>
+                  <p className="text-[13px] font-bold text-black">
                     {activeYear.school_name} · {activeYear.district_name}
                   </p>
                 </div>
 
                 {/* Student Info */}
-                <div className="grid grid-cols-3 gap-x-4 gap-y-0.5 px-3 py-2 border border-slate-800 bg-slate-50/70 text-[11.5px]">
+                <div className="grid grid-cols-3 gap-x-4 gap-y-0.5 py-1.5 border-b border-black text-[11.5px]">
                   <div className="col-span-2">
                     <span className="font-bold">ชื่อ - นามสกุล:</span>{" "}
                     {stu.prefix}
@@ -197,9 +199,9 @@ export default function ReportYearlyPage() {
                     {stu.student_code || "-"}
                   </div>
                   <div className="col-span-2">
-                    <span className="font-bold">ระดับชั้น / ห้อง:</span>{" "}
+                    <span className="font-bold">ระดับชั้น:</span>{" "}
                     {selectedClassroom
-                      ? `${formatFullClassroom(selectedClassroom)}`
+                      ? formatFullClassroom(selectedClassroom)
                       : "-"}
                   </div>
                   <div>

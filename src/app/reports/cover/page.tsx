@@ -30,6 +30,7 @@ export default function ReportCoverPage() {
     reload,
   } = useClassroomReportData();
   const { signatures } = useESignatures();
+
   const teacher1Sig = selectedClassroom
     ? signatures[`classroom:${selectedClassroom.id}:teacher1`]
     : undefined;
@@ -66,7 +67,7 @@ export default function ReportCoverPage() {
     selectedClassroom?.homeroom_teacher_2_name,
   ]
     .filter(Boolean)
-    .join(" / ");
+    .join(" และ ");
 
   return (
     <div className="space-y-6">
@@ -82,27 +83,29 @@ export default function ReportCoverPage() {
           </Link>
           <div>
             <h1 className="font-display font-bold text-lg sm:text-xl text-slate-800">
-              หน้าปก ปพ.5 และสรุปสถิติผลการเรียน
+              หน้าปก ปพ.5 และสรุปสถิติผลการเรียน (ฉบับราชการ สพฐ.)
             </h1>
             <p className="text-xs text-slate-600 mt-0.5">
               ชั้น {formatShortClassroom(selectedClassroom)} · ปีการศึกษา{" "}
-              {activeYear.year_be} · เอกสารมาตรฐาน A4
+              {activeYear.year_be} · ขนาด A4 ไร้ส่วนหัว-ท้ายของเบราว์เซอร์
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={selectedClassroomId}
-            onChange={(e) => setSelectedClassroomId(e.target.value)}
-            className="px-3 py-2 rounded-xl text-xs font-bold text-teal-900 glass-input"
-          >
-            {classrooms.map((c) => (
-              <option key={c.id} value={c.id}>
-                {formatFullClassroom(c)}
-              </option>
-            ))}
-          </select>
+          {classrooms.length > 1 && (
+            <select
+              value={selectedClassroomId}
+              onChange={(e) => setSelectedClassroomId(e.target.value)}
+              className="px-3 py-2 rounded-xl text-xs font-bold text-teal-900 glass-input"
+            >
+              {classrooms.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {formatFullClassroom(c)}
+                </option>
+              ))}
+            </select>
+          )}
 
           <button
             type="button"
@@ -120,7 +123,7 @@ export default function ReportCoverPage() {
             className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-teal-600 to-indigo-600 text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-2"
           >
             <Printer className="w-4 h-4" />
-            <span>สั่งพิมพ์ ปพ.5 (PDF / A4)</span>
+            <span>สั่งพิมพ์ ปพ.5 (A4)</span>
           </button>
         </div>
       </div>
@@ -137,66 +140,97 @@ export default function ReportCoverPage() {
           <Loader2 className="w-7 h-7 animate-spin text-teal-600 mx-auto" />
         </div>
       ) : (
-        <article className="a4-sheet space-y-5 text-[13px] leading-relaxed">
-          {/* Official Header */}
-          <div className="text-center space-y-1 border-b-2 border-slate-800 pb-4">
-            <div className="inline-block px-3 py-0.5 border border-slate-800 text-[11px] font-bold tracking-wider mb-1">
+        <article className="a4-sheet text-[13px] leading-relaxed text-black">
+          {/* Top-right Official Document Code */}
+          <div className="flex justify-end mb-1">
+            <div className="border border-black px-3 py-0.5 text-[13px] font-bold tracking-wide">
               ปพ.5
             </div>
-            <h2 className="text-[18px] font-bold text-slate-900">
-              แบบบันทึกผลการเรียนประจำรายวิชา ระดับประถมศึกษา
+          </div>
+
+          {/* Official Ministry of Education / OBEC Header */}
+          <div className="text-center space-y-0.5 pb-3 border-b-2 border-black">
+            <h2 className="text-[18px] font-bold text-black">
+              แบบบันทึกผลการพัฒนาคุณภาพผู้เรียน (ปพ.5)
             </h2>
-            <p className="text-[15px] font-bold text-slate-900">
+            <p className="text-[13px] font-semibold">
+              ระดับประถมศึกษา ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช ๒๕๕๑
+            </p>
+            <p className="text-[15px] font-bold pt-1">
               {activeYear.school_name}
             </p>
-            <p className="text-[12px] text-slate-700">
-              {activeYear.district_name}
+            <p className="text-[12.5px]">
+              {activeYear.district_name} · สำนักงานคณะกรรมการการศึกษาขั้นพื้นฐาน
             </p>
-            <p className="text-[12px] text-slate-700">
-              ที่อยู่: {activeYear.address}
+            <p className="text-[12px]">
+              ที่อยู่ {activeYear.address}
             </p>
           </div>
 
-          {/* Classroom Metadata Box */}
-          <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 px-4 py-3 border border-slate-800 bg-slate-50/70 text-[12.5px]">
-            <div>
-              <span className="font-bold">ระดับชั้น / ห้อง:</span>{" "}
-              {selectedClassroom
-                ? `${formatFullClassroom(selectedClassroom)} (${formatShortClassroom(selectedClassroom)})`
-                : "-"}
+          {/* Formal Metadata Section (Clean Government Form Style) */}
+          <div className="mt-3 mb-4 space-y-1.5 text-[13px]">
+            <div className="flex flex-wrap justify-between gap-2">
+              <div>
+                <span className="font-bold">ระดับชั้น</span>{" "}
+                <span className="inline-block min-w-[140px] border-b border-dotted border-black px-2 text-center font-semibold">
+                  {selectedClassroom
+                    ? formatFullClassroom(selectedClassroom)
+                    : "-"}
+                </span>
+              </div>
+              <div>
+                <span className="font-bold">ปีการศึกษา</span>{" "}
+                <span className="inline-block min-w-[70px] border-b border-dotted border-black px-2 text-center font-semibold">
+                  {activeYear.year_be}
+                </span>
+              </div>
+              <div>
+                <span className="font-bold">จำนวนวันเรียนเต็ม</span>{" "}
+                <span className="inline-block min-w-[55px] border-b border-dotted border-black px-2 text-center font-semibold">
+                  {activeYear.term1_days + activeYear.term2_days}
+                </span>{" "}
+                <span>วัน</span>
+              </div>
             </div>
-            <div>
-              <span className="font-bold">ปีการศึกษา:</span>{" "}
-              {activeYear.year_be}
-            </div>
-            <div className="col-span-2">
-              <span className="font-bold">ครูประจำชั้น:</span>{" "}
-              {homeroomTeacherText || "-"}
-            </div>
-            <div>
-              <span className="font-bold">จำนวนนักเรียน (กำลังเรียน):</span>{" "}
-              รวม {studentCounts.total} คน (ชาย {studentCounts.male} คน · หญิง{" "}
-              {studentCounts.female} คน)
-            </div>
-            <div>
-              <span className="font-bold">จำนวนรายวิชาทั้งหมด:</span>{" "}
-              {subjectGradeStats.length} รายวิชา
+
+            <div className="flex flex-wrap justify-between gap-2">
+              <div>
+                <span className="font-bold">ครูประจำชั้น</span>{" "}
+                <span className="inline-block min-w-[230px] border-b border-dotted border-black px-2 font-semibold">
+                  {homeroomTeacherText || "-"}
+                </span>
+              </div>
+              <div>
+                <span className="font-bold">จำนวนนักเรียนทั้งหมด</span>{" "}
+                <span className="inline-block min-w-[36px] border-b border-dotted border-black px-1 text-center font-semibold">
+                  {studentCounts.total}
+                </span>{" "}
+                <span>คน (ชาย</span>{" "}
+                <span className="inline-block min-w-[28px] border-b border-dotted border-black px-1 text-center font-semibold">
+                  {studentCounts.male}
+                </span>{" "}
+                <span>คน หญิง</span>{" "}
+                <span className="inline-block min-w-[28px] border-b border-dotted border-black px-1 text-center font-semibold">
+                  {studentCounts.female}
+                </span>{" "}
+                <span>คน)</span>
+              </div>
             </div>
           </div>
 
           {/* Summary Table of Subjects & Grade Distribution */}
-          <div className="space-y-2">
-            <div className="text-[13px] font-bold text-slate-900">
-              ตารางสรุปสถิติผลการเรียนรายวิชา (จำนวนนักเรียนที่ได้แต่ละระดับผลการเรียน)
+          <div className="space-y-1.5">
+            <div className="text-[13px] font-bold">
+              สรุปผลการเรียนประจำรายวิชา (จำนวนนักเรียนที่ได้แต่ละระดับผลการเรียน)
             </div>
 
             <table className="a4-table text-[11px]">
               <thead>
-                <tr className="bg-slate-100 text-slate-900 font-bold">
+                <tr className="font-bold">
                   <th rowSpan={2} className="py-1.5 px-1 text-center w-7">
                     ที่
                   </th>
-                  <th rowSpan={2} className="py-1.5 px-1.5 text-center w-16">
+                  <th rowSpan={2} className="py-1.5 px-1 text-center w-16">
                     รหัสวิชา
                   </th>
                   <th rowSpan={2} className="py-1.5 px-2 text-left">
@@ -212,7 +246,7 @@ export default function ReportCoverPage() {
                     รวม
                   </th>
                 </tr>
-                <tr className="bg-slate-100 text-slate-900 font-bold">
+                <tr className="font-bold">
                   {REPORT_GRADE_BUCKETS.map((b) => (
                     <th key={b} className="py-1 px-0.5 text-center w-7">
                       {b}
@@ -223,18 +257,15 @@ export default function ReportCoverPage() {
               <tbody>
                 {subjectGradeStats.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={17}
-                      className="py-6 text-center text-slate-500"
-                    >
-                      ยังไม่มีรายวิชาในห้องเรียนนี้
+                    <td colSpan={17} className="py-5 text-center">
+                      ยังไม่มีรายวิชาในระดับชั้นนี้
                     </td>
                   </tr>
                 ) : (
                   subjectGradeStats.map((row, idx) => (
                     <tr key={row.subject.id}>
                       <td className="py-1 px-1 text-center">{idx + 1}</td>
-                      <td className="py-1 px-1.5 text-center font-medium">
+                      <td className="py-1 px-1 text-center">
                         {row.subject.subject_code}
                       </td>
                       <td className="py-1 px-2 text-left">
@@ -259,9 +290,9 @@ export default function ReportCoverPage() {
                 )}
 
                 {subjectGradeStats.length > 0 && (
-                  <tr className="bg-slate-100 font-bold">
+                  <tr className="font-bold">
                     <td colSpan={4} className="py-1.5 px-2 text-center">
-                      รวมทั้งสิ้น (ครั้ง / ระดับผลการเรียน)
+                      รวมจำนวนผลการเรียนทั้งสิ้น
                     </td>
                     {REPORT_GRADE_BUCKETS.map((b) => (
                       <td key={`sum-${b}`} className="py-1.5 px-0.5 text-center">
@@ -277,11 +308,11 @@ export default function ReportCoverPage() {
             </table>
           </div>
 
-          {/* Official Signature Block */}
-          <div className="pt-8 a4-avoid-break">
-            <div className="grid grid-cols-3 gap-6 text-center text-[12px]">
-              {/* Homeroom Teacher */}
-              <div className="space-y-1.5">
+          {/* Official Government Approval & Signature Block (Pinned cleanly toward bottom) */}
+          <div className="mt-auto pt-8 space-y-6 a4-avoid-break text-[12.5px]">
+            {/* Row 1: Homeroom Teacher(s) + Academic Head */}
+            <div className="grid grid-cols-2 gap-8 text-center">
+              <div className="space-y-1">
                 {teacher1Sig && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -290,20 +321,37 @@ export default function ReportCoverPage() {
                     className="h-10 mx-auto object-contain -mb-2"
                   />
                 )}
-                <div>ลงชื่อ................................................</div>
-                <div className="font-semibold">
-                  ({selectedClassroom?.homeroom_teacher_1_name || "........................................"})
+                <div>ลงชื่อ..................................................................</div>
+                <div>
+                  ({selectedClassroom?.homeroom_teacher_1_name || "...................................................."})
                 </div>
-                <div className="text-[11px] text-slate-700">
+                <div>
                   ครูประจำชั้น {formatShortClassroom(selectedClassroom)}
                 </div>
-                <div className="text-[11px] text-slate-500">
-                  วันที่........../................../..........
+                <div className="text-[11.5px]">
+                  วันที่ ........ เดือน ........................... พ.ศ. ............
                 </div>
+
+                {selectedClassroom?.homeroom_teacher_2_name && (
+                  <div className="pt-4 space-y-1">
+                    {teacher2Sig && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={teacher2Sig.image_data_url}
+                        alt="ลายเซ็นครูประจำชั้นร่วม"
+                        className="h-10 mx-auto object-contain -mb-2"
+                      />
+                    )}
+                    <div>ลงชื่อ..................................................................</div>
+                    <div>({selectedClassroom.homeroom_teacher_2_name})</div>
+                    <div>
+                      ครูประจำชั้น (ร่วม) {formatShortClassroom(selectedClassroom)}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Academic Head */}
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {academicSig && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -312,20 +360,33 @@ export default function ReportCoverPage() {
                     className="h-10 mx-auto object-contain -mb-2"
                   />
                 )}
-                <div>ลงชื่อ................................................</div>
-                <div className="font-semibold">
+                <div>ลงชื่อ..................................................................</div>
+                <div>
                   ({activeYear.academic_head_name || "นางสาวชมพูนุท บุญอากาศ"})
                 </div>
-                <div className="text-[11px] text-slate-700">
-                  หัวหน้างานวัดผล / หัวหน้าฝ่ายวิชาการ
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  วันที่........../................../..........
+                <div>หัวหน้างานวัดผลและประเมินผล / หัวหน้าฝ่ายวิชาการ</div>
+                <div className="text-[11.5px]">
+                  วันที่ ........ เดือน ........................... พ.ศ. ............
                 </div>
               </div>
+            </div>
 
-              {/* Director */}
-              <div className="space-y-1.5">
+            {/* Row 2: Director Formal Approval Box */}
+            <div className="border border-black p-4 text-center space-y-2 max-w-[460px] mx-auto">
+              <div className="font-bold text-[13px]">
+                การอนุมัติผลการเรียนของผู้อำนวยการสถานศึกษา
+              </div>
+              <div className="flex items-center justify-center gap-10 text-[12.5px]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block w-3.5 h-3.5 border border-black" />
+                  อนุมัติผลการเรียน
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block w-3.5 h-3.5 border border-black" />
+                  ไม่อนุมัติ (ระบุเหตุผล) ................................
+                </span>
+              </div>
+              <div className="pt-2 space-y-1">
                 {directorSig && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -334,40 +395,16 @@ export default function ReportCoverPage() {
                     className="h-10 mx-auto object-contain -mb-2"
                   />
                 )}
-                <div>ลงชื่อ................................................</div>
+                <div>ลงชื่อ..................................................................</div>
                 <div className="font-semibold">
                   ({activeYear.director_name || "นางสาวอำพร คงเจริญ"})
                 </div>
-                <div className="text-[11px] text-slate-700">
-                  ผู้อำนวยการ{activeYear.school_name}
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  วันที่........../................../..........
+                <div>ผู้อำนวยการ{activeYear.school_name}</div>
+                <div className="text-[11.5px]">
+                  วันที่ ........ เดือน ........................... พ.ศ. ............
                 </div>
               </div>
             </div>
-
-            {selectedClassroom?.homeroom_teacher_2_name && (
-              <div className="mt-6 grid grid-cols-3 gap-6 text-center text-[12px]">
-                <div className="space-y-1.5">
-                  {teacher2Sig && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={teacher2Sig.image_data_url}
-                      alt="ลายเซ็นครูประจำชั้นร่วม"
-                      className="h-10 mx-auto object-contain -mb-2"
-                    />
-                  )}
-                  <div>ลงชื่อ................................................</div>
-                  <div className="font-semibold">
-                    ({selectedClassroom.homeroom_teacher_2_name})
-                  </div>
-                  <div className="text-[11px] text-slate-700">
-                    ครูประจำชั้น (ร่วม) {formatShortClassroom(selectedClassroom)}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </article>
       )}
