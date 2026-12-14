@@ -272,7 +272,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 text-white text-xs font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>เข้าสู่ระบบ / ลงทะเบียนครู</span>
+                  <span>เข้าสู่ระบบ</span>
                 </Link>
               )}
             </div>

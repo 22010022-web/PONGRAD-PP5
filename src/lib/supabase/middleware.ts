@@ -41,17 +41,25 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refresh session token via @supabase/ssr
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const pathname = request.nextUrl.pathname;
   const isPublicRoute =
     pathname.startsWith("/login") ||
     pathname.startsWith("/parent") ||
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next/");
+
+  // Skip remote auth.getUser() round-trip on public routes when no Supabase auth cookie exists
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
+  if (isPublicRoute && !hasAuthCookie) {
+    return supabaseResponse;
+  }
+
+  // Refresh session token via @supabase/ssr
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user && !isPublicRoute) {
     const loginUrl = request.nextUrl.clone();

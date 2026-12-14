@@ -140,6 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSchemaReady, setIsSchemaReady] = useState<boolean>(true);
+  const lastFetchedUidRef = React.useRef<string | null>(null);
 
   const isConfigured = isSupabaseConfigured();
 
@@ -198,6 +199,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .order("display_order", { ascending: true }),
       ]);
 
+      if (
+        yearsRes.error &&
+        (yearsRes.error.code === "42P01" ||
+          yearsRes.error.code === "PGRST205" ||
+          yearsRes.error.message?.includes("does not exist"))
+      ) {
+        setIsSchemaReady(false);
+        return;
+      }
+      setIsSchemaReady(true);
+
       if (!teachersRes.error && teachersRes.data && teachersRes.data.length > 0) {
         setTeachersRoster(teachersRes.data as TeacherRoster[]);
       }
@@ -229,119 +241,124 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isConfigured]);
 
-  const fetchProfileAndTeacher = useCallback(async (currentUser: User) => {
-    try {
-      const { data: profileData } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", currentUser.id)
-        .maybeSingle();
+  const fetchProfileAndTeacher = useCallback(
+    async (currentUser: User, force = false) => {
+      if (!force && lastFetchedUidRef.current === currentUser.id) return;
+      lastFetchedUidRef.current = currentUser.id;
+      try {
+        const { data: profileData } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", currentUser.id)
+          .maybeSingle();
 
-      if (profileData) {
-        const typedProfile = profileData as Profile;
-        setProfile(typedProfile);
+        if (profileData) {
+          const typedProfile = profileData as Profile;
+          setProfile(typedProfile);
 
-        if (typedProfile.teacher_id) {
-          const { data: teacherData } = await supabase
-            .from("teachers")
-            .select("*")
-            .eq("id", typedProfile.teacher_id)
-            .maybeSingle();
-          if (teacherData) {
-            setTeacher(teacherData as TeacherRoster);
-            return;
+          if (typedProfile.teacher_id) {
+            const { data: teacherData } = await supabase
+              .from("teachers")
+              .select("*")
+              .eq("id", typedProfile.teacher_id)
+              .maybeSingle();
+            if (teacherData) {
+              setTeacher(teacherData as TeacherRoster);
+              return;
+            }
           }
+
+          if (typedProfile.full_name) {
+            const { data: teacherByName } = await supabase
+              .from("teachers")
+              .select("*")
+              .eq("name", typedProfile.full_name.trim())
+              .maybeSingle();
+            if (teacherByName) {
+              setTeacher(teacherByName as TeacherRoster);
+            }
+          }
+          return;
         }
 
-        // Fallback match by full_name if teacher_id wasn't linked
-        if (typedProfile.full_name) {
-          const { data: teacherByName } = await supabase
+        // Auto-sync user who already registered in PONGRAD-PLAN (auth.users exists, pp5.profiles missing)
+        const meta = (currentUser.user_metadata || {}) as Record<string, unknown>;
+        const metaTeacherId =
+          typeof meta.teacher_id === "string" ? meta.teacher_id.trim() : "";
+        const metaName =
+          typeof meta.teacher_name === "string" && meta.teacher_name.trim()
+            ? meta.teacher_name.trim()
+            : typeof meta.full_name === "string" && meta.full_name.trim()
+              ? meta.full_name.trim()
+              : "";
+
+        let matchedTeacher: TeacherRoster | null = null;
+        if (metaTeacherId) {
+          const { data: tById } = await supabase
             .from("teachers")
             .select("*")
-            .eq("name", typedProfile.full_name.trim())
+            .eq("id", metaTeacherId)
             .maybeSingle();
-          if (teacherByName) {
-            setTeacher(teacherByName as TeacherRoster);
-          }
+          if (tById) matchedTeacher = tById as TeacherRoster;
         }
-        return;
-      }
+        if (!matchedTeacher && metaName) {
+          const { data: tByName } = await supabase
+            .from("teachers")
+            .select("*")
+            .eq("name", metaName)
+            .maybeSingle();
+          if (tByName) matchedTeacher = tByName as TeacherRoster;
+        }
 
-      // Auto-sync user who already registered in PONGRAD-PLAN (auth.users exists, pp5.profiles missing)
-      const meta = (currentUser.user_metadata || {}) as Record<string, unknown>;
-      const metaTeacherId =
-        typeof meta.teacher_id === "string" ? meta.teacher_id.trim() : "";
-      const metaName =
-        typeof meta.teacher_name === "string" && meta.teacher_name.trim()
-          ? meta.teacher_name.trim()
-          : typeof meta.full_name === "string" && meta.full_name.trim()
-            ? meta.full_name.trim()
-            : "";
+        const resolvedRole: UserRole =
+          matchedTeacher?.default_role ||
+          (meta.role === "admin" ||
+          meta.role === "director" ||
+          meta.role === "academic_head" ||
+          meta.role === "teacher"
+            ? meta.role
+            : "teacher");
 
-      let matchedTeacher: TeacherRoster | null = null;
-      if (metaTeacherId) {
-        const { data: tById } = await supabase
-          .from("teachers")
+        const resolvedName =
+          matchedTeacher?.name || metaName || currentUser.email || "ผู้ใช้งาน";
+
+        const { data: createdProfile } = await supabase
+          .from("profiles")
+          .upsert(
+            {
+              id: currentUser.id,
+              full_name: resolvedName,
+              role: resolvedRole,
+              email: currentUser.email ?? null,
+              teacher_id: matchedTeacher?.id ?? null,
+            },
+            { onConflict: "id" }
+          )
           .select("*")
-          .eq("id", metaTeacherId)
           .maybeSingle();
-        if (tById) matchedTeacher = tById as TeacherRoster;
-      }
-      if (!matchedTeacher && metaName) {
-        const { data: tByName } = await supabase
-          .from("teachers")
-          .select("*")
-          .eq("name", metaName)
-          .maybeSingle();
-        if (tByName) matchedTeacher = tByName as TeacherRoster;
-      }
 
-      const resolvedRole: UserRole =
-        matchedTeacher?.default_role ||
-        (meta.role === "admin" ||
-        meta.role === "director" ||
-        meta.role === "academic_head" ||
-        meta.role === "teacher"
-          ? meta.role
-          : "teacher");
-
-      const resolvedName =
-        matchedTeacher?.name || metaName || currentUser.email || "ผู้ใช้งาน";
-
-      const { data: createdProfile } = await supabase
-        .from("profiles")
-        .upsert(
-          {
+        if (createdProfile) {
+          setProfile(createdProfile as Profile);
+        } else {
+          setProfile({
             id: currentUser.id,
             full_name: resolvedName,
             role: resolvedRole,
             email: currentUser.email ?? null,
             teacher_id: matchedTeacher?.id ?? null,
-          },
-          { onConflict: "id" }
-        )
-        .select("*")
-        .maybeSingle();
-
-      if (createdProfile) {
-        setProfile(createdProfile as Profile);
-      } else {
-        setProfile({
-          id: currentUser.id,
-          full_name: resolvedName,
-          role: resolvedRole,
-          email: currentUser.email ?? null,
-          teacher_id: matchedTeacher?.id ?? null,
-          created_at: new Date().toISOString(),
-        });
+            created_at: new Date().toISOString(),
+          });
+        }
+        if (matchedTeacher) {
+          setTeacher(matchedTeacher);
+        }
+      } catch (err) {
+        lastFetchedUidRef.current = null;
+        console.error("Error fetching profile:", err);
       }
-      if (matchedTeacher) {
-        setTeacher(matchedTeacher);
-      }
-    } catch (err) {
-      console.error("Error fetching profile:", err);
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     if (!isConfigured) {
@@ -350,35 +367,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    checkSchema();
     refreshAcademicContext();
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfileAndTeacher(session.user).finally(() => setIsLoading(false));
-      } else {
-        setIsLoading(false);
-      }
-    });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchProfileAndTeacher(session.user);
+        fetchProfileAndTeacher(session.user).finally(() => setIsLoading(false));
       } else {
+        lastFetchedUidRef.current = null;
         setProfile(null);
         setTeacher(null);
+        setIsLoading(false);
       }
-      setIsLoading(false);
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [isConfigured, checkSchema, refreshAcademicContext, fetchProfileAndTeacher]);
+  }, [isConfigured, refreshAcademicContext, fetchProfileAndTeacher]);
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
