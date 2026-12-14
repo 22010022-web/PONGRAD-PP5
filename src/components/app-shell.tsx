@@ -144,22 +144,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:flex-col lg:w-72 shrink-0 p-4 print:hidden">
+        <aside className="hidden lg:flex lg:flex-col lg:w-80 shrink-0 p-4 print:hidden">
           <div className="sticky top-4 glass-panel rounded-3xl p-4 flex flex-col justify-between min-h-[calc(100vh-2.5rem)] border border-white/80">
             <div>
               {/* Brand */}
               <Link
                 href="/"
-                className="flex items-center gap-3 p-2 rounded-2xl hover:bg-white/60 transition-colors mb-4"
+                className="flex items-center gap-2.5 px-1.5 py-2 rounded-2xl hover:bg-white/60 transition-colors mb-4"
               >
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-teal-600 via-sky-600 to-indigo-600 flex items-center justify-center text-white shadow-md shrink-0">
-                  <GraduationCap className="w-6 h-6" />
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-600 via-sky-600 to-indigo-600 flex items-center justify-center text-white shadow-md shrink-0">
+                  <GraduationCap className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="font-display font-bold text-slate-800 text-sm leading-tight truncate">
+                  <div className="font-display font-bold text-slate-800 text-sm leading-tight">
                     ปพ.5 ออนไลน์ (ประถม)
                   </div>
-                  <div className="text-[11px] text-teal-700 font-semibold truncate mt-0.5">
+                  <div className="text-[11px] text-teal-700 font-semibold leading-snug mt-0.5 break-words">
                     {activeYear.school_name}
                   </div>
                 </div>
@@ -330,7 +330,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
                 onClick={() => setMobileMenuOpen(false)}
               />
-              <div className="relative w-72 max-w-[85vw] bg-white/95 backdrop-blur-xl h-full p-4 flex flex-col justify-between shadow-2xl z-10 overflow-y-auto">
+              <div className="relative w-80 max-w-[88vw] bg-white/95 backdrop-blur-xl h-full p-4 flex flex-col justify-between shadow-2xl z-10 overflow-y-auto">
                 <div>
                   <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2.5">
