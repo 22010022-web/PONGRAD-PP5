@@ -26,13 +26,13 @@ export default function ReportTerm1Page() {
     errorMsg,
   } = useClassroomReportData();
   const { signatures } = useESignatures();
+
   const teacher1Sig = selectedClassroom
     ? signatures[`classroom:${selectedClassroom.id}:teacher1`]
     : undefined;
   const directorSig = signatures["director"];
   const schoolLogo = signatures["school_logo"];
 
-  // "all" or specific studentId
   const [selectedStudentId, setSelectedStudentId] = useState<string>("all");
 
   useEffect(() => {
@@ -85,20 +85,22 @@ export default function ReportTerm1Page() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={selectedClassroomId}
-            onChange={(e) => {
-              setSelectedClassroomId(e.target.value);
-              setSelectedStudentId("all");
-            }}
-            className="px-3 py-2 rounded-xl text-xs font-bold text-teal-900 glass-input"
-          >
-            {classrooms.map((c) => (
-              <option key={c.id} value={c.id}>
-                {formatFullClassroom(c)}
-              </option>
-            ))}
-          </select>
+          {classrooms.length > 1 && (
+            <select
+              value={selectedClassroomId}
+              onChange={(e) => {
+                setSelectedClassroomId(e.target.value);
+                setSelectedStudentId("all");
+              }}
+              className="px-3 py-2 rounded-xl text-xs font-bold text-teal-900 glass-input"
+            >
+              {classrooms.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {formatFullClassroom(c)}
+                </option>
+              ))}
+            </select>
+          )}
 
           <select
             value={selectedStudentId}
@@ -149,7 +151,7 @@ export default function ReportTerm1Page() {
         </div>
       ) : visibleRecords.length === 0 ? (
         <div className="glass-card rounded-3xl p-12 text-center text-sm text-slate-500 print:hidden">
-          ไม่พบรายชื่อนักเรียนในห้องเรียนนี้
+          ไม่พบรายชื่อนักเรียนในระดับชั้นนี้
         </div>
       ) : (
         <div className="space-y-8 print:space-y-0">
@@ -160,79 +162,89 @@ export default function ReportTerm1Page() {
             return (
               <article
                 key={stu.id}
-                className="a4-sheet a4-page-break space-y-4 text-[12.5px] leading-snug"
+                className="a4-sheet a4-page-break text-[12px] leading-snug text-black"
               >
-                {/* Document Header */}
-                <div className="text-center space-y-0.5 border-b-2 border-black pb-2.5">
+                {/* Official School Header with Logo on Left */}
+                <div className="relative flex items-center justify-center pb-2.5 border-b-2 border-black">
                   {schoolLogo && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={schoolLogo.image_data_url}
                       alt="ตราประจำโรงเรียน"
-                      className="h-14 w-14 mx-auto object-contain mb-1"
+                      className="h-[60px] w-[60px] object-contain absolute left-1 top-0"
                     />
                   )}
-                  <h2 className="text-[17px] font-bold text-black">
-                    แบบรายงานผลการพัฒนาคุณภาพผู้เรียน ภาคเรียนที่ 1 (กลางปี)
-                  </h2>
-                  <p className="text-[12px]">
-                    ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช ๒๕๕๑
-                  </p>
-                  <p className="text-[14px] font-bold text-black pt-0.5">
-                    {activeYear.school_name}
-                  </p>
-                  <p className="text-[11.5px] text-black">
-                    {activeYear.district_name} · {activeYear.address}
-                  </p>
+                  <div className="text-center space-y-0.5 px-16">
+                    <h2 className="text-[16.5px] font-bold text-black">
+                      ใบรายงานผลการพัฒนาคุณภาพผู้เรียน ภาคเรียนที่ 1 (กลางปี)
+                    </h2>
+                    <p className="text-[15px] font-bold text-black">
+                      {activeYear.school_name}
+                    </p>
+                    <p className="text-[11.5px] font-medium text-black">
+                      {activeYear.district_name} · {activeYear.address}
+                    </p>
+                  </div>
                 </div>
 
-                {/* Student Info */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 py-1.5 text-[12px] border-b border-black">
-                  <div className="sm:col-span-2">
-                    <span className="font-bold">ชื่อ - นามสกุล:</span>{" "}
-                    {stu.prefix}
-                    {stu.first_name} {stu.last_name}
+                {/* Student Metadata Lines */}
+                <div className="mt-2.5 mb-3 space-y-1 text-[12.5px]">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <div className="flex items-baseline gap-2 flex-1">
+                      <span className="font-bold shrink-0">ชื่อ - นามสกุล</span>
+                      <span className="flex-1 border-b border-slate-400 px-2 font-semibold">
+                        {stu.prefix}
+                        {stu.first_name} {stu.last_name}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2 w-48">
+                      <span className="font-bold shrink-0">เลขประจำตัว</span>
+                      <span className="flex-1 border-b border-slate-400 px-2 text-center font-medium">
+                        {stu.student_code || "-"}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="font-bold">เลขประจำตัว:</span>{" "}
-                    {stu.student_code || "-"}
-                  </div>
-                  <div>
-                    <span className="font-bold">ระดับชั้น:</span>{" "}
-                    {selectedClassroom
-                      ? formatFullClassroom(selectedClassroom)
-                      : "-"}
-                  </div>
-                  <div>
-                    <span className="font-bold">เลขที่:</span> {stu.seat_no}
-                  </div>
-                  <div>
-                    <span className="font-bold">ปีการศึกษา:</span>{" "}
-                    {activeYear.year_be}
+
+                  <div className="flex items-baseline justify-between gap-4">
+                    <div className="flex items-baseline gap-2 flex-1">
+                      <span className="font-bold shrink-0">ระดับชั้น</span>
+                      <span className="flex-1 border-b border-slate-400 px-2 font-medium">
+                        {selectedClassroom
+                          ? formatFullClassroom(selectedClassroom)
+                          : "-"}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2 w-28">
+                      <span className="font-bold shrink-0">เลขที่</span>
+                      <span className="flex-1 border-b border-slate-400 px-2 text-center font-medium">
+                        {stu.seat_no}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2 w-36">
+                      <span className="font-bold shrink-0">ปีการศึกษา</span>
+                      <span className="flex-1 border-b border-slate-400 px-2 text-center font-medium">
+                        {activeYear.year_be}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
                 {/* Term 1 Subject Scores Table */}
-                <table className="a4-table text-[11.5px]">
+                <table className="a4-table text-[11px]">
                   <thead>
-                    <tr className="bg-slate-100 font-bold text-slate-900">
+                    <tr className="bg-[#f8d7be] font-bold text-black">
+                      <th className="py-1.5 px-1 text-center w-10">ลำดับ</th>
                       <th className="py-1.5 px-1.5 text-center w-16">รหัสวิชา</th>
-                      <th className="py-1.5 px-2 text-left">ชื่อรายวิชา</th>
-                      <th className="py-1.5 px-1.5 text-center w-16">ประเภท</th>
-                      <th className="py-1.5 px-1.5 text-center w-16">
-                        เวลาเรียน (ชม.)
-                      </th>
-                      <th className="py-1.5 px-1.5 text-center w-16">
-                        คะแนนเต็ม
-                      </th>
-                      <th className="py-1.5 px-1.5 text-center w-16">
-                        คะแนนที่ได้
-                      </th>
-                      <th className="py-1.5 px-1.5 text-center w-16">ร้อยละ</th>
+                      <th className="py-1.5 px-2 text-center">ชื่อรายวิชา</th>
+                      <th className="py-1.5 px-1 text-center w-16">ประเภทวิชา</th>
+                      <th className="py-1.5 px-1 text-center w-14">เวลาเรียน</th>
+                      <th className="py-1.5 px-1 text-center w-16">คะแนนเต็ม</th>
+                      <th className="py-1.5 px-1 text-center w-16">คะแนนที่ได้</th>
+                      <th className="py-1.5 px-1 text-center w-16">ร้อยละ</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {subjects.map((sub) => {
+                    {subjects.map((sub, idx) => {
                       const isActivity = sub.subject_type === "กิจกรรม";
                       const calc = rec.bySubject[sub.id];
                       const t1Score = calc?.term1.termTotal ?? 0;
@@ -240,26 +252,27 @@ export default function ReportTerm1Page() {
 
                       return (
                         <tr key={sub.id}>
-                          <td className="py-1.5 px-1.5 text-center">
+                          <td className="py-1 px-1 text-center">{idx + 1}</td>
+                          <td className="py-1 px-1.5 text-center whitespace-nowrap">
                             {sub.subject_code}
                           </td>
-                          <td className="py-1.5 px-2 text-left">
+                          <td className="py-1 px-2 text-left">
                             {sub.subject_name}
                           </td>
-                          <td className="py-1.5 px-1.5 text-center text-[10.5px]">
+                          <td className="py-1 px-1 text-center whitespace-nowrap text-[10.5px]">
                             {sub.subject_type}
                           </td>
-                          <td className="py-1.5 px-1.5 text-center">
+                          <td className="py-1 px-1 text-center">
                             {sub.hours_per_year}
                           </td>
                           {/* วิชากิจกรรมเว้นว่างช่องคะแนนตามต้นฉบับ */}
-                          <td className="py-1.5 px-1.5 text-center">
+                          <td className="py-1 px-1 text-center">
                             {isActivity ? "" : "50"}
                           </td>
-                          <td className="py-1.5 px-1.5 text-center font-semibold">
+                          <td className="py-1 px-1 text-center font-semibold">
                             {isActivity ? "" : isInactive ? "-" : t1Score}
                           </td>
-                          <td className="py-1.5 px-1.5 text-center">
+                          <td className="py-1 px-1 text-center">
                             {isActivity ? "" : isInactive ? "-" : `${pct}%`}
                           </td>
                         </tr>
@@ -267,19 +280,19 @@ export default function ReportTerm1Page() {
                     })}
 
                     {/* Term 1 Summary Row */}
-                    <tr className="bg-slate-100 font-bold text-slate-900">
-                      <td colSpan={4} className="py-2 px-2 text-right">
+                    <tr className="bg-[#f8d7be] font-bold text-black">
+                      <td colSpan={5} className="py-1.5 px-2 text-center">
                         รวมคะแนนภาคเรียนที่ 1 (เฉพาะวิชาพื้นฐานและเพิ่มเติม)
                       </td>
-                      <td className="py-2 px-1.5 text-center">
+                      <td className="py-1.5 px-1 text-center">
                         {rec.term1AcademicMax}
                       </td>
-                      <td className="py-2 px-1.5 text-center">
+                      <td className="py-1.5 px-1 text-center">
                         {rec.term1AcademicTotal === null
                           ? "-"
                           : rec.term1AcademicTotal}
                       </td>
-                      <td className="py-2 px-1.5 text-center">
+                      <td className="py-1.5 px-1 text-center">
                         {rec.term1AveragePercent === null
                           ? "-"
                           : `${rec.term1AveragePercent.toFixed(2)}%`}
@@ -288,97 +301,86 @@ export default function ReportTerm1Page() {
                   </tbody>
                 </table>
 
-                {/* Summary Highlight Box */}
-                <div className="grid grid-cols-3 gap-3 text-center text-[12px] a4-avoid-break">
-                  <div className="border border-slate-800 py-2 px-2">
-                    <div className="text-[11px] text-slate-600">
-                      คะแนนรวมภาคเรียนที่ 1
-                    </div>
-                    <div className="font-bold text-[14px]">
+                {/* Summary 3-Box Strip */}
+                <div className="mt-3 grid grid-cols-3 gap-2.5 text-center text-[11.5px] a4-avoid-break">
+                  <div className="border border-black py-1.5 px-2">
+                    <div className="text-[10.5px]">คะแนนรวมภาคเรียนที่ 1</div>
+                    <div className="font-bold text-[13.5px]">
                       {rec.term1AcademicTotal === null
                         ? "-"
                         : `${rec.term1AcademicTotal} / ${rec.term1AcademicMax}`}
                     </div>
                   </div>
-                  <div className="border border-slate-800 py-2 px-2">
-                    <div className="text-[11px] text-slate-600">
-                      คะแนนเฉลี่ยร้อยละ
-                    </div>
-                    <div className="font-bold text-[14px]">
+                  <div className="border border-black py-1.5 px-2">
+                    <div className="text-[10.5px]">คะแนนเฉลี่ยร้อยละ</div>
+                    <div className="font-bold text-[13.5px]">
                       {rec.term1AveragePercent === null
                         ? "-"
                         : `${rec.term1AveragePercent.toFixed(2)}%`}
                     </div>
                   </div>
-                  <div className="border border-slate-800 py-2 px-2">
-                    <div className="text-[11px] text-slate-600">
-                      ลำดับที่ (ภาคเรียนที่ 1)
-                    </div>
-                    <div className="font-bold text-[14px]">
+                  <div className="border border-black py-1.5 px-2">
+                    <div className="text-[10.5px]">ลำดับที่ (ภาคเรียนที่ 1)</div>
+                    <div className="font-bold text-[13.5px]">
                       {rec.rankTerm1 === null ? "-" : `อันดับที่ ${rec.rankTerm1}`}
                     </div>
                   </div>
                 </div>
 
                 {/* Parent Feedback Box */}
-                <div className="border border-slate-700 p-3 space-y-2 text-[11.5px] a4-avoid-break">
+                <div className="mt-3 border border-black p-2.5 space-y-2 text-[11.5px] a4-avoid-break">
                   <div className="font-bold">ความคิดเห็นของผู้ปกครอง:</div>
-                  <div className="border-b border-dotted border-slate-500 h-5" />
-                  <div className="border-b border-dotted border-slate-500 h-5" />
+                  <div className="border-b border-dotted border-black h-4" />
+                  <div className="border-b border-dotted border-black h-4" />
                 </div>
 
-                {/* Signatures: Homeroom Teacher, Parent, Director */}
-                <div className="pt-6 grid grid-cols-3 gap-5 text-center text-[11.5px] a4-avoid-break">
-                  <div className="space-y-1.5">
-                    {teacher1Sig && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={teacher1Sig.image_data_url}
-                        alt="ลายเซ็นครูประจำชั้น"
-                        className="h-9 mx-auto object-contain -mb-2"
-                      />
-                    )}
-                    <div>ลงชื่อ............................................</div>
-                    <div className="font-semibold">({homeroomTeacher})</div>
-                    <div className="text-[11px] text-slate-700">
-                      ครูประจำชั้น {formatShortClassroom(selectedClassroom)}
+                {/* Official Signatures Block */}
+                <div className="mt-auto pt-5 space-y-4 text-[11.5px] a4-avoid-break">
+                  <div className="grid grid-cols-2 gap-8 text-center">
+                    <div className="space-y-1">
+                      {teacher1Sig && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={teacher1Sig.image_data_url}
+                          alt="ลายเซ็นครูประจำชั้น"
+                          className="h-8 mx-auto object-contain -mb-1.5"
+                        />
+                      )}
+                      <div>ลงชื่อ................................................................</div>
+                      <div>({homeroomTeacher})</div>
+                      <div>ครูประจำชั้น {formatShortClassroom(selectedClassroom)}</div>
+                      <div className="text-[10.5px]">
+                        วันที่........เดือน........................พ.ศ...........
+                      </div>
                     </div>
-                    <div className="text-[10.5px] text-slate-500">
-                      วันที่........../................../..........
+
+                    <div className="space-y-1">
+                      <div className="h-8" />
+                      <div>ลงชื่อ................................................................</div>
+                      <div>(................................................................)</div>
+                      <div>ผู้ปกครองนักเรียน</div>
+                      <div className="text-[10.5px]">
+                        วันที่........เดือน........................พ.ศ...........
+                      </div>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div>ลงชื่อ............................................</div>
-                    <div className="font-semibold">
-                      (............................................)
-                    </div>
-                    <div className="text-[11px] text-slate-700">
-                      ผู้ปกครองนักเรียน
-                    </div>
-                    <div className="text-[10.5px] text-slate-500">
-                      วันที่........../................../..........
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
+                  <div className="text-center space-y-1 pt-1">
                     {directorSig && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={directorSig.image_data_url}
                         alt="ลายเซ็นผู้อำนวยการ"
-                        className="h-9 mx-auto object-contain -mb-2"
+                        className="h-8 mx-auto object-contain -mb-1.5"
                       />
                     )}
-                    <div>ลงชื่อ............................................</div>
+                    <div>ลงชื่อ................................................................ ผู้อำนวยการ</div>
                     <div className="font-semibold">
-                      ({activeYear.director_name || "นางสาวอำพร คงเจริญ"})
+                      ( {activeYear.director_name || "นางสาวอำพร คงเจริญ"} )
                     </div>
-                    <div className="text-[11px] text-slate-700">
-                      ผู้อำนวยการ{activeYear.school_name}
-                    </div>
-                    <div className="text-[10.5px] text-slate-500">
-                      วันที่........../................../..........
+                    <div>ผู้อำนวยการ{activeYear.school_name}</div>
+                    <div className="text-[10.5px]">
+                      วันที่........เดือน........................พ.ศ...........
                     </div>
                   </div>
                 </div>
