@@ -390,7 +390,7 @@ export default function ReportYearlyPage() {
                           <th className="py-0.5 px-1.5 text-left">
                             คุณลักษณะอันพึงประสงค์ (8 ข้อ)
                           </th>
-                          <th className="py-0.5 px-1 text-center w-9">ระดับ</th>
+                          <th className="py-0.5 px-1 text-center w-14">ระดับ</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -428,7 +428,7 @@ export default function ReportYearlyPage() {
                           <th className="py-0.5 px-1.5 text-left">
                             อ่าน คิดวิเคราะห์ เขียน (5 ข้อ)
                           </th>
-                          <th className="py-0.5 px-1 text-center w-9">ระดับ</th>
+                          <th className="py-0.5 px-1 text-center w-14">ระดับ</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -476,7 +476,7 @@ export default function ReportYearlyPage() {
                           <th className="py-0.5 px-1.5 text-left">
                             สมรรถนะสำคัญ (5 ด้าน)
                           </th>
-                          <th className="py-0.5 px-1 text-center w-10">
+                          <th className="py-0.5 px-1 text-center w-14">
                             คะแนน
                           </th>
                         </tr>
@@ -518,7 +518,7 @@ export default function ReportYearlyPage() {
                 </div>
 
                 {/* Official Signatures (Consistent Pongrad School Style) */}
-                <div className="mt-auto pt-2 grid grid-cols-3 gap-4 text-center text-[10px] a4-avoid-break">
+                <div className="mt-4 pt-1 grid grid-cols-3 gap-4 text-center text-[10px] a4-avoid-break">
                   <div className="space-y-0.5">
                     {teacher1Sig ? (
                       // eslint-disable-next-line @next/next/no-img-element

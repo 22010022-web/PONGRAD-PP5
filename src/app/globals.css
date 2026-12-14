@@ -99,9 +99,11 @@ body {
   }
 
   .a4-sheet {
+    display: block !important;
     width: 210mm !important;
     max-width: 210mm !important;
-    min-height: 295mm !important;
+    min-height: 0 !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 10mm 13mm 10mm 15mm !important;
     box-sizing: border-box !important;

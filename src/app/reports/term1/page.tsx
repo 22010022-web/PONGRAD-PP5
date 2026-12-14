@@ -335,7 +335,7 @@ export default function ReportTerm1Page() {
                 </div>
 
                 {/* Official Signatures Block (3 columns on 1 compact row so it never overflows to page 2) */}
-                <div className="mt-auto pt-4 grid grid-cols-3 gap-4 text-center text-[11px] a4-avoid-break">
+                <div className="mt-5 pt-2 grid grid-cols-3 gap-4 text-center text-[11px] a4-avoid-break">
                   <div className="space-y-0.5">
                     {teacher1Sig ? (
                       // eslint-disable-next-line @next/next/no-img-element
