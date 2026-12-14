@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
 import {
-  formatShortClassroom,
+  formatFullClassroom, formatShortClassroom,
   ROLE_LABELS,
   Student,
   Subject,
@@ -354,7 +354,7 @@ export default function DashboardPage() {
                   >
                     <td className="py-3 px-4">
                       <div className="font-bold text-slate-900">
-                        {room.grade_level} ห้อง {room.room_number}
+                        {formatFullClassroom(room)}
                       </div>
                       <div className="text-xs text-teal-700 font-semibold">
                         ({formatShortClassroom(room)})

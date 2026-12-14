@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
-import { formatShortClassroom } from "@/types/database";
+import { formatFullClassroom, formatShortClassroom } from "@/types/database";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -87,7 +87,7 @@ export default function ReportsHubPage() {
           >
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.grade_level} ห้อง {c.room_number}
+                {formatFullClassroom(c)}
               </option>
             ))}
           </select>

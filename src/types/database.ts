@@ -195,7 +195,16 @@ export const SHORT_GRADE_MAP: Record<string, string> = {
 export function formatShortClassroom(c?: Classroom | null): string {
   if (!c) return "ไม่ได้เลือกห้องเรียน";
   const shortGrade = SHORT_GRADE_MAP[c.grade_level] || c.grade_level;
-  return `${shortGrade}/${c.room_number}`;
+  const room = (c.room_number || "").trim();
+  if (!room || room === "1") return shortGrade;
+  return `${shortGrade}/${room}`;
+}
+
+export function formatFullClassroom(c?: Classroom | null): string {
+  if (!c) return "ไม่ได้เลือกห้องเรียน";
+  const room = (c.room_number || "").trim();
+  if (!room || room === "1") return c.grade_level;
+  return `${c.grade_level} ห้อง ${room}`;
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

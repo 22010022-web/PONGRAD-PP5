@@ -14,7 +14,7 @@ import {
   type SubjectGradeCalculationResult,
 } from "@/lib/grading";
 import {
-  formatShortClassroom,
+  formatFullClassroom, formatShortClassroom,
   Indicator,
   Student,
   StudentAssessment,
@@ -450,7 +450,7 @@ export default function ClassroomSummaryPage() {
           >
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.grade_level} ห้อง {c.room_number}
+                {formatFullClassroom(c)}
               </option>
             ))}
           </select>

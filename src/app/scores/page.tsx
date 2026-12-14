@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
 import { calculateTermMaxScores } from "@/lib/grading";
-import { formatShortClassroom, Subject } from "@/types/database";
+import { formatFullClassroom, formatShortClassroom, Subject } from "@/types/database";
 import { ArrowRight, Loader2, PenTool } from "lucide-react";
 
 export default function ScoresHubPage() {
@@ -69,7 +69,7 @@ export default function ScoresHubPage() {
         >
           {classrooms.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.grade_level} ห้อง {c.room_number}
+              {formatFullClassroom(c)}
             </option>
           ))}
         </select>

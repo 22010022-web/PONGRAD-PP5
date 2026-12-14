@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
 import { useClassroomReportData } from "@/lib/use-classroom-report-data";
-import { formatShortClassroom, RemedialRecord } from "@/types/database";
+import { formatFullClassroom, formatShortClassroom, RemedialRecord } from "@/types/database";
 import {
   AlertCircle,
   ArrowRight,
@@ -245,7 +245,7 @@ export default function RemedialPage() {
           >
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.grade_level} ห้อง {c.room_number}
+                {formatFullClassroom(c)}
               </option>
             ))}
           </select>

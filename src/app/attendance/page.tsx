@@ -7,7 +7,7 @@ import { calculateAttendanceSummary } from "@/lib/grading";
 import {
   AttendanceLog,
   AttendanceStatus,
-  formatShortClassroom,
+  formatFullClassroom, formatShortClassroom,
   Student,
 } from "@/types/database";
 import {
@@ -199,7 +199,7 @@ export default function AttendancePage() {
           >
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.grade_level} ห้อง {c.room_number}
+                {formatFullClassroom(c)}
               </option>
             ))}
           </select>

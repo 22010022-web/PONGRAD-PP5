@@ -7,7 +7,7 @@ import {
   useClassroomReportData,
 } from "@/lib/use-classroom-report-data";
 import { useESignatures } from "@/lib/use-e-signatures";
-import { formatShortClassroom } from "@/types/database";
+import { formatFullClassroom, formatShortClassroom } from "@/types/database";
 import {
   AlertCircle,
   ArrowLeft,
@@ -99,7 +99,7 @@ export default function ReportCoverPage() {
           >
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.grade_level} ห้อง {c.room_number}
+                {formatFullClassroom(c)}
               </option>
             ))}
           </select>
@@ -162,7 +162,7 @@ export default function ReportCoverPage() {
             <div>
               <span className="font-bold">ระดับชั้น / ห้อง:</span>{" "}
               {selectedClassroom
-                ? `${selectedClassroom.grade_level} ห้อง ${selectedClassroom.room_number} (${formatShortClassroom(selectedClassroom)})`
+                ? `${formatFullClassroom(selectedClassroom)} (${formatShortClassroom(selectedClassroom)})`
                 : "-"}
             </div>
             <div>

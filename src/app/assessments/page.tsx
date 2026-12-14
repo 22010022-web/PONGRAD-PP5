@@ -13,7 +13,7 @@ import {
   CHARACTERISTIC_ITEMS,
   COMPETENCY_ITEMS,
   CompetencyTermScore,
-  formatShortClassroom,
+  formatFullClassroom, formatShortClassroom,
   READING_WRITING_ITEMS,
   Student,
   StudentAssessment,
@@ -354,7 +354,7 @@ export default function AssessmentsPage() {
             >
               {classrooms.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.grade_level} ห้อง {c.room_number}
+                  {formatFullClassroom(c)}
                 </option>
               ))}
             </select>

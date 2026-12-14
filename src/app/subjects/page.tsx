@@ -5,7 +5,7 @@ import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
 import {
   Classroom,
-  formatShortClassroom,
+  formatFullClassroom, formatShortClassroom,
   Profile,
   Subject,
   SubjectType,
@@ -423,7 +423,7 @@ export default function SubjectsPage() {
             >
               {classrooms.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.grade_level} ห้อง {c.room_number}
+                  {formatFullClassroom(c)}
                 </option>
               ))}
             </select>

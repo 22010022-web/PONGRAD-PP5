@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
 import {
-  formatShortClassroom,
+  formatFullClassroom, formatShortClassroom,
   Student,
   StudentPrefix,
   StudentStatus,
@@ -586,7 +586,7 @@ export default function StudentsPage() {
             >
               {classrooms.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.grade_level} ห้อง {c.room_number}
+                  {formatFullClassroom(c)}
                 </option>
               ))}
             </select>

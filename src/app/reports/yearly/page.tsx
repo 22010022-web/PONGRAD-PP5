@@ -7,7 +7,7 @@ import { useESignatures } from "@/lib/use-e-signatures";
 import {
   CHARACTERISTIC_ITEMS,
   COMPETENCY_ITEMS,
-  formatShortClassroom,
+  formatFullClassroom, formatShortClassroom,
   READING_WRITING_ITEMS,
 } from "@/types/database";
 import {
@@ -99,7 +99,7 @@ export default function ReportYearlyPage() {
           >
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.grade_level} ห้อง {c.room_number}
+                {formatFullClassroom(c)}
               </option>
             ))}
           </select>
@@ -199,7 +199,7 @@ export default function ReportYearlyPage() {
                   <div className="col-span-2">
                     <span className="font-bold">ระดับชั้น / ห้อง:</span>{" "}
                     {selectedClassroom
-                      ? `${selectedClassroom.grade_level} ห้อง ${selectedClassroom.room_number}`
+                      ? `${formatFullClassroom(selectedClassroom)}`
                       : "-"}
                   </div>
                   <div>

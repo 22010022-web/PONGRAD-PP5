@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useClassroomReportData } from "@/lib/use-classroom-report-data";
 import { useESignatures } from "@/lib/use-e-signatures";
-import { formatShortClassroom } from "@/types/database";
+import { formatFullClassroom, formatShortClassroom } from "@/types/database";
 import {
   AlertCircle,
   ArrowLeft,
@@ -94,7 +94,7 @@ export default function ReportTerm1Page() {
           >
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.grade_level} ห้อง {c.room_number}
+                {formatFullClassroom(c)}
               </option>
             ))}
           </select>
@@ -191,7 +191,7 @@ export default function ReportTerm1Page() {
                   <div>
                     <span className="font-bold">ระดับชั้น / ห้อง:</span>{" "}
                     {selectedClassroom
-                      ? `${selectedClassroom.grade_level} ห้อง ${selectedClassroom.room_number}`
+                      ? `${formatFullClassroom(selectedClassroom)}`
                       : "-"}
                   </div>
                   <div>
