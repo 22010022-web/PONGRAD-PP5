@@ -70,6 +70,23 @@ const FALLBACK_CLASSROOMS: Classroom[] = [
   },
 ];
 
+function normalizeThaiPersonName(name: string | null | undefined): string {
+  return (name || "")
+    .replace(/^(นางสาว|นาง|นาย|ผอ\.|ครู)/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isSameTeacherName(
+  a: string | null | undefined,
+  b: string | null | undefined
+): boolean {
+  const na = normalizeThaiPersonName(a);
+  const nb = normalizeThaiPersonName(b);
+  if (!na || !nb) return false;
+  return na === nb || na.includes(nb) || nb.includes(na);
+}
+
 function translateAuthError(message: string): string {
   const msg = (message || "").toLowerCase();
   if (msg.includes("email not confirmed")) {
@@ -246,109 +263,144 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!force && lastFetchedUidRef.current === currentUser.id) return;
       lastFetchedUidRef.current = currentUser.id;
       try {
-        const { data: profileData } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", currentUser.id)
-          .maybeSingle();
-
-        if (profileData) {
-          const typedProfile = profileData as Profile;
-          setProfile(typedProfile);
-
-          if (typedProfile.teacher_id) {
-            const { data: teacherData } = await supabase
-              .from("teachers")
+        const [{ data: profileData }, { data: allTeachersData }] =
+          await Promise.all([
+            supabase
+              .from("profiles")
               .select("*")
-              .eq("id", typedProfile.teacher_id)
-              .maybeSingle();
-            if (teacherData) {
-              setTeacher(teacherData as TeacherRoster);
-              return;
-            }
-          }
+              .eq("id", currentUser.id)
+              .maybeSingle(),
+            supabase.from("teachers").select("*").eq("is_active", true),
+          ]);
 
-          if (typedProfile.full_name) {
-            const { data: teacherByName } = await supabase
-              .from("teachers")
-              .select("*")
-              .eq("name", typedProfile.full_name.trim())
-              .maybeSingle();
-            if (teacherByName) {
-              setTeacher(teacherByName as TeacherRoster);
-            }
+        const roster = (allTeachersData || FALLBACK_TEACHERS_ROSTER) as TeacherRoster[];
+
+        const findMatchingTeacher = (
+          teacherId?: string | null,
+          nameCandidate?: string | null
+        ): TeacherRoster | null => {
+          if (teacherId) {
+            const byId = roster.find((t) => t.id === teacherId);
+            if (byId) return byId;
           }
-          return;
+          if (nameCandidate) {
+            const byName = roster.find(
+              (t) =>
+                isSameTeacherName(t.name, nameCandidate) ||
+                isSameTeacherName(t.short_name, nameCandidate)
+            );
+            if (byName) return byName;
+          }
+          return null;
+        };
+
+        // Also check PONGRAD-PLAN's public.profiles if pp5.profiles is missing or unlinked
+        type PublicProfileRow = {
+          full_name?: string | null;
+          role?: string | null;
+          teacher_id?: string | null;
+          teacher_name?: string | null;
+        };
+        let publicProfile: PublicProfileRow | null = null;
+
+        const existingProfile = profileData as Profile | null;
+        if (!existingProfile || !existingProfile.teacher_id) {
+          try {
+            const { data: pubProf } = await supabase
+              .schema("public")
+              .from("profiles")
+              .select("*")
+              .eq("id", currentUser.id)
+              .maybeSingle();
+            if (pubProf) {
+              publicProfile = pubProf as PublicProfileRow;
+            }
+          } catch {
+            // public.profiles may not exist or be restricted; safe to ignore
+          }
         }
 
-        // Auto-sync user who already registered in PONGRAD-PLAN (auth.users exists, pp5.profiles missing)
+        const pubData = publicProfile as PublicProfileRow | null;
         const meta = (currentUser.user_metadata || {}) as Record<string, unknown>;
-        const metaTeacherId =
-          typeof meta.teacher_id === "string" ? meta.teacher_id.trim() : "";
-        const metaName =
-          typeof meta.teacher_name === "string" && meta.teacher_name.trim()
-            ? meta.teacher_name.trim()
-            : typeof meta.full_name === "string" && meta.full_name.trim()
-              ? meta.full_name.trim()
-              : "";
+        const candidateTeacherId =
+          existingProfile?.teacher_id ||
+          pubData?.teacher_id ||
+          (typeof meta.teacher_id === "string" ? meta.teacher_id.trim() : null);
 
-        let matchedTeacher: TeacherRoster | null = null;
-        if (metaTeacherId) {
-          const { data: tById } = await supabase
-            .from("teachers")
-            .select("*")
-            .eq("id", metaTeacherId)
-            .maybeSingle();
-          if (tById) matchedTeacher = tById as TeacherRoster;
-        }
-        if (!matchedTeacher && metaName) {
-          const { data: tByName } = await supabase
-            .from("teachers")
-            .select("*")
-            .eq("name", metaName)
-            .maybeSingle();
-          if (tByName) matchedTeacher = tByName as TeacherRoster;
-        }
+        const candidateName =
+          (existingProfile?.full_name &&
+          !existingProfile.full_name.includes("@")
+            ? existingProfile.full_name
+            : null) ||
+          pubData?.full_name ||
+          pubData?.teacher_name ||
+          (typeof meta.teacher_name === "string" && meta.teacher_name.trim()
+            ? meta.teacher_name.trim()
+            : null) ||
+          (typeof meta.full_name === "string" && meta.full_name.trim()
+            ? meta.full_name.trim()
+            : null);
+
+        const matchedTeacher = findMatchingTeacher(
+          candidateTeacherId,
+          candidateName
+        );
 
         const resolvedRole: UserRole =
           matchedTeacher?.default_role ||
-          (meta.role === "admin" ||
-          meta.role === "director" ||
-          meta.role === "academic_head" ||
-          meta.role === "teacher"
-            ? meta.role
-            : "teacher");
+          existingProfile?.role ||
+          (pubData?.role === "admin" ||
+          pubData?.role === "director" ||
+          pubData?.role === "academic_head" ||
+          pubData?.role === "teacher"
+            ? (pubData.role as UserRole)
+            : meta.role === "admin" ||
+                meta.role === "director" ||
+                meta.role === "academic_head" ||
+                meta.role === "teacher"
+              ? meta.role
+              : "teacher");
 
         const resolvedName =
-          matchedTeacher?.name || metaName || currentUser.email || "ผู้ใช้งาน";
+          matchedTeacher?.name ||
+          candidateName ||
+          currentUser.email ||
+          "ผู้ใช้งาน";
 
-        const { data: createdProfile } = await supabase
-          .from("profiles")
-          .upsert(
-            {
+        // Sync or update pp5.profiles if missing or newly matched to a teacher
+        if (
+          !existingProfile ||
+          (matchedTeacher && existingProfile.teacher_id !== matchedTeacher.id)
+        ) {
+          const { data: syncedProfile } = await supabase
+            .from("profiles")
+            .upsert(
+              {
+                id: currentUser.id,
+                full_name: resolvedName,
+                role: resolvedRole,
+                email: currentUser.email ?? null,
+                teacher_id: matchedTeacher?.id ?? existingProfile?.teacher_id ?? null,
+              },
+              { onConflict: "id" }
+            )
+            .select("*")
+            .maybeSingle();
+
+          setProfile(
+            (syncedProfile as Profile) || {
               id: currentUser.id,
               full_name: resolvedName,
               role: resolvedRole,
               email: currentUser.email ?? null,
               teacher_id: matchedTeacher?.id ?? null,
-            },
-            { onConflict: "id" }
-          )
-          .select("*")
-          .maybeSingle();
-
-        if (createdProfile) {
-          setProfile(createdProfile as Profile);
+              created_at: new Date().toISOString(),
+            }
+          );
         } else {
-          setProfile({
-            id: currentUser.id,
-            full_name: resolvedName,
-            role: resolvedRole,
-            email: currentUser.email ?? null,
-            teacher_id: matchedTeacher?.id ?? null,
-            created_at: new Date().toISOString(),
-          });
+          setProfile(existingProfile);
         }
+
         if (matchedTeacher) {
           setTeacher(matchedTeacher);
         }
@@ -456,27 +508,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const currentTeacherName = (teacher?.name || profile?.full_name || "").trim();
 
-  // แยกห้องเรียนของใครของมัน: ผู้บริหาร/ฝ่ายวิชาการเห็นทุกชั้น, ครูประจำชั้นเห็นเฉพาะชั้นประจำชั้นของตัวเอง
+  // แยกห้องเรียนของใครของมัน: ผู้บริหาร/ฝ่ายวิชาการเห็นทุกชั้น, ครูประจำชั้นเห็นเฉพาะชั้นประจำชั้นของตัวเองเท่านั้น
   const classrooms = React.useMemo(() => {
     if (isManager || !user) return allClassrooms;
-    if (!currentTeacherName) return allClassrooms;
-    const ownRooms = allClassrooms.filter(
+    if (!currentTeacherName) return [];
+    return allClassrooms.filter(
       (r) =>
-        r.homeroom_teacher_1_name?.trim() === currentTeacherName ||
-        r.homeroom_teacher_2_name?.trim() === currentTeacherName
+        isSameTeacherName(r.homeroom_teacher_1_name, currentTeacherName) ||
+        isSameTeacherName(r.homeroom_teacher_2_name, currentTeacherName)
     );
-    return ownRooms.length > 0 ? ownRooms : allClassrooms;
   }, [allClassrooms, isManager, user, currentTeacherName]);
 
   // Auto-select the teacher's own classroom when their scoped classrooms change
   useEffect(() => {
-    if (classrooms.length === 0) return;
+    if (classrooms.length === 0) {
+      setSelectedClassroomIdState("");
+      return;
+    }
     if (!classrooms.some((c) => c.id === selectedClassroomId)) {
       const ownRoom = currentTeacherName
         ? classrooms.find(
             (r) =>
-              r.homeroom_teacher_1_name?.trim() === currentTeacherName ||
-              r.homeroom_teacher_2_name?.trim() === currentTeacherName
+              isSameTeacherName(r.homeroom_teacher_1_name, currentTeacherName) ||
+              isSameTeacherName(r.homeroom_teacher_2_name, currentTeacherName)
           )
         : null;
       const nextId = ownRoom ? ownRoom.id : classrooms[0].id;
