@@ -9,6 +9,7 @@ import {
   AttendanceStatus,
   formatFullClassroom,
   formatShortClassroom,
+  SchoolCalendarDay,
   Student,
 } from "@/types/database";
 import {
@@ -58,14 +59,21 @@ function toLocalIsoDate(d: Date): string {
   return new Date(d.getTime() - tz).toISOString().slice(0, 10);
 }
 
-function shiftDate(iso: string, deltaDays: number, skipWeekends = true): string {
+function shiftSchoolDate(
+  iso: string,
+  deltaDays: number,
+  calendarMap: Map<string, SchoolCalendarDay>
+): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
   dt.setDate(dt.getDate() + deltaDays);
-  if (skipWeekends) {
-    while (dt.getDay() === 0 || dt.getDay() === 6) {
-      dt.setDate(dt.getDate() + (deltaDays >= 0 ? 1 : -1));
-    }
+  for (let guard = 0; guard < 14; guard++) {
+    const curIso = toLocalIsoDate(dt);
+    const cal = calendarMap.get(curIso);
+    const isWknd = dt.getDay() === 0 || dt.getDay() === 6;
+    if (cal?.day_type === "makeup") return curIso;
+    if (!isWknd && cal?.day_type !== "holiday") return curIso;
+    dt.setDate(dt.getDate() + (deltaDays >= 0 ? 1 : -1));
   }
   return toLocalIsoDate(dt);
 }
@@ -87,20 +95,35 @@ function isWeekendIso(iso: string): boolean {
   return day === 0 || day === 6;
 }
 
-function getMonthWeekdays(monthYm: string): Array<{ iso: string; day: number; weekdayShort: string }> {
+function getMonthSchoolDays(
+  monthYm: string,
+  calendarMap: Map<string, SchoolCalendarDay>
+): Array<{ iso: string; day: number; weekdayShort: string; calendar?: SchoolCalendarDay }> {
   const [y, m] = monthYm.split("-").map(Number);
   if (!y || !m) return [];
   const daysInMonth = new Date(y, m, 0).getDate();
   const weekdays = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-  const list: Array<{ iso: string; day: number; weekdayShort: string }> = [];
+  const list: Array<{
+    iso: string;
+    day: number;
+    weekdayShort: string;
+    calendar?: SchoolCalendarDay;
+  }> = [];
   for (let d = 1; d <= daysInMonth; d++) {
     const dt = new Date(y, m - 1, d);
     const dow = dt.getDay();
-    if (dow === 0 || dow === 6) continue; // Mon-Fri school days
+    const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const cal = calendarMap.get(iso);
+    const isWknd = dow === 0 || dow === 6;
+    // Include Mon-Fri AND any Sat/Sun marked as makeup or activity
+    if (isWknd && cal?.day_type !== "makeup" && cal?.day_type !== "activity") {
+      continue;
+    }
     list.push({
-      iso: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+      iso,
       day: d,
       weekdayShort: weekdays[dow],
+      calendar: cal,
     });
   }
   return list;
@@ -128,6 +151,7 @@ export default function AttendancePage() {
 
   const [students, setStudents] = useState<Student[]>([]);
   const [logs, setLogs] = useState<AttendanceLog[]>([]);
+  const [calendarDays, setCalendarDays] = useState<SchoolCalendarDay[]>([]);
   const [loading, setLoading] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [copiedLine, setCopiedLine] = useState(false);
@@ -161,12 +185,22 @@ export default function AttendancePage() {
       } else {
         setLogs([]);
       }
+
+      if (activeYear?.id) {
+        const { data: calData, error: calErr } = await supabase
+          .from("school_calendar_days")
+          .select("*")
+          .eq("academic_year_id", activeYear.id);
+        if (!calErr && calData) {
+          setCalendarDays(calData as SchoolCalendarDay[]);
+        }
+      }
     } catch (err: unknown) {
       notify("error", err instanceof Error ? err.message : "โหลดข้อมูลเวลาเรียนไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
-  }, [selectedClassroomId, isConfigured, isSchemaReady]);
+  }, [selectedClassroomId, activeYear?.id, isConfigured, isSchemaReady]);
 
   useEffect(() => {
     fetchData();
@@ -398,7 +432,19 @@ export default function AttendancePage() {
     });
   }, [students, searchQuery, onlyAbsentFilter, dayLogByStudent]);
 
-  const monthWeekdays = useMemo(() => getMonthWeekdays(monthYm), [monthYm]);
+  const calendarByDate = useMemo(() => {
+    const m = new Map<string, SchoolCalendarDay>();
+    calendarDays.forEach((d) => m.set(d.event_date, d));
+    return m;
+  }, [calendarDays]);
+
+  const currentDayCalendar = calendarByDate.get(logDate);
+  const isSelectedHoliday = currentDayCalendar?.day_type === "holiday";
+
+  const monthWeekdays = useMemo(
+    () => getMonthSchoolDays(monthYm, calendarByDate),
+    [monthYm, calendarByDate]
+  );
 
   return (
     <div className="space-y-6">
@@ -495,7 +541,9 @@ export default function AttendancePage() {
               <div className="inline-flex items-center gap-1 bg-white/80 p-1 rounded-xl border border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setLogDate((d) => shiftDate(d, -1, true))}
+                  onClick={() =>
+                    setLogDate((d) => shiftSchoolDate(d, -1, calendarByDate))
+                  }
                   title="วันเรียนก่อนหน้า"
                   className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
                 >
@@ -509,7 +557,9 @@ export default function AttendancePage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setLogDate((d) => shiftDate(d, 1, true))}
+                  onClick={() =>
+                    setLogDate((d) => shiftSchoolDate(d, 1, calendarByDate))
+                  }
                   title="วันเรียนถัดไป"
                   className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
                 >
@@ -524,10 +574,25 @@ export default function AttendancePage() {
                 </button>
               </div>
 
-              <span className="text-xs font-bold text-slate-700 px-1">
-                {formatThaiFullDate(logDate)}
-                {isWeekendIso(logDate) && (
-                  <span className="ml-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">
+              <span className="text-xs font-bold text-slate-700 px-1 flex flex-wrap items-center gap-1.5">
+                <span>{formatThaiFullDate(logDate)}</span>
+                {currentDayCalendar?.day_type === "holiday" && (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[10px]">
+                    วันหยุดพิเศษ: {currentDayCalendar.title}
+                  </span>
+                )}
+                {currentDayCalendar?.day_type === "makeup" && (
+                  <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 text-[10px]">
+                    วันเรียนชดเชย: {currentDayCalendar.title}
+                  </span>
+                )}
+                {currentDayCalendar?.day_type === "activity" && (
+                  <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-200 text-[10px]">
+                    กิจกรรมพิเศษ: {currentDayCalendar.title}
+                  </span>
+                )}
+                {!currentDayCalendar && isWeekendIso(logDate) && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">
                     วันหยุดเสาร์-อาทิตย์
                   </span>
                 )}
@@ -552,11 +617,21 @@ export default function AttendancePage() {
                 className="px-3 py-2 rounded-xl text-xs font-bold text-slate-800 glass-input"
               />
               <span className="text-xs text-slate-500">
-                คลิกที่ช่องเพื่อวนสถานะ: <strong>/ → ป → ล → ข → /</strong> (แสดงเฉพาะจันทร์–ศุกร์)
+                คลิกที่ช่องเพื่อวนสถานะ: <strong>/ → ป → ล → ข → /</strong> (รวมวันเรียนชดเชยเสาร์-อาทิตย์ และล็อกวันหยุดพิเศษอัตโนมัติ)
               </span>
             </div>
           )}
         </div>
+
+        {/* Holiday Notice Banner in Daily View */}
+        {view === "daily" && isSelectedHoliday && currentDayCalendar && (
+          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>
+              วันที่ {formatThaiFullDate(logDate)} เป็น<strong>วันหยุดพิเศษ ({currentDayCalendar.title})</strong> — ระบบงดเช็กชื่อวันนี้เพื่อป้องกันการบันทึกผิดวัน
+            </span>
+          </div>
+        )}
 
         {/* Convenience Action Bar for Daily View */}
         {view === "daily" && students.length > 0 && (
@@ -661,6 +736,10 @@ export default function AttendancePage() {
                         <td className="py-2 px-4 text-center">
                           {inactive ? (
                             <span className="text-xs text-slate-400">-</span>
+                          ) : isSelectedHoliday ? (
+                            <span className="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+                              วันหยุด
+                            </span>
                           ) : (
                             <div className="inline-flex p-1 rounded-xl bg-slate-100 gap-1 items-center">
                               {(["/", "ป", "ล", "ข"] as DailyStatus[]).map((opt) => (
@@ -700,12 +779,30 @@ export default function AttendancePage() {
                   {monthWeekdays.map((d) => (
                     <th
                       key={d.iso}
-                      className={`py-1.5 px-1 text-center min-w-[34px] ${
-                        d.iso === todayIso ? "bg-teal-100 text-teal-900" : ""
+                      title={d.calendar ? `${d.calendar.title}` : d.iso}
+                      className={`py-1.5 px-1 text-center min-w-[36px] ${
+                        d.calendar?.day_type === "holiday"
+                          ? "bg-rose-100 text-rose-800"
+                          : d.calendar?.day_type === "makeup"
+                            ? "bg-sky-100 text-sky-900"
+                            : d.calendar?.day_type === "activity"
+                              ? "bg-violet-100 text-violet-900"
+                              : d.iso === todayIso
+                                ? "bg-teal-100 text-teal-900"
+                                : ""
                       }`}
                     >
-                      <div className="text-[9px] font-normal text-slate-400">{d.weekdayShort}</div>
+                      <div className="text-[9px] font-normal opacity-80">{d.weekdayShort}</div>
                       <div>{d.day}</div>
+                      {d.calendar?.day_type === "makeup" && (
+                        <div className="text-[8px] font-bold text-sky-700 leading-none">ชดเชย</div>
+                      )}
+                      {d.calendar?.day_type === "holiday" && (
+                        <div className="text-[8px] font-bold text-rose-700 leading-none">หยุด</div>
+                      )}
+                      {d.calendar?.day_type === "activity" && (
+                        <div className="text-[8px] font-bold text-violet-700 leading-none">กิจกรรม</div>
+                      )}
                     </th>
                   ))}
                 </tr>
@@ -721,17 +818,35 @@ export default function AttendancePage() {
                       {stu.first_name} {stu.last_name}
                     </td>
                     {monthWeekdays.map((d) => {
+                      if (d.calendar?.day_type === "holiday") {
+                        return (
+                          <td
+                            key={`${stu.id}-${d.iso}`}
+                            title={`วันหยุดพิเศษ: ${d.calendar.title}`}
+                            className="p-0.5 text-center bg-rose-50/70"
+                          >
+                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[9px] font-bold text-rose-400">
+                              หยุด
+                            </span>
+                          </td>
+                        );
+                      }
                       const cur: DailyStatus =
                         logByStudentDate.get(`${stu.id}:${d.iso}`) || "/";
                       const nextIdx =
                         (STATUS_CYCLE.indexOf(cur) + 1) % STATUS_CYCLE.length;
                       const nextStatus = STATUS_CYCLE[nextIdx];
                       return (
-                        <td key={`${stu.id}-${d.iso}`} className="p-0.5 text-center">
+                        <td
+                          key={`${stu.id}-${d.iso}`}
+                          className={`p-0.5 text-center ${
+                            d.calendar?.day_type === "makeup" ? "bg-sky-50/50" : ""
+                          }`}
+                        >
                           <button
                             type="button"
                             onClick={() => handleSetStatus(stu.id, nextStatus, d.iso)}
-                            title={`${stu.first_name} วันที่ ${d.iso}: ${STATUS_LABEL[cur]} (คลิกเปลี่ยนเป็น ${STATUS_LABEL[nextStatus]})`}
+                            title={`${stu.first_name} วันที่ ${d.iso}${d.calendar ? ` (${d.calendar.title})` : ""}: ${STATUS_LABEL[cur]} (คลิกเปลี่ยนเป็น ${STATUS_LABEL[nextStatus]})`}
                             className={`w-7 h-7 rounded-lg text-[11px] font-bold transition-colors ${STATUS_SOFT_STYLE[cur]}`}
                           >
                             {cur}

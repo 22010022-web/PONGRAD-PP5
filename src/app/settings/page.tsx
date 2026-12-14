@@ -27,9 +27,11 @@ import {
   FileUp,
   CopyPlus,
   PenLine,
+  CalendarDays,
 } from "lucide-react";
 import YearToolsPanel from "@/components/year-tools-panel";
 import ESignaturePanel from "@/components/e-signature-panel";
+import SchoolCalendarPanel from "@/components/school-calendar-panel";
 
 export default function SettingsPage() {
   const {
@@ -42,7 +44,7 @@ export default function SettingsPage() {
   } = useAuth();
 
   const [tab, setTab] = useState<
-    "school" | "classrooms" | "teachers" | "year_tools" | "signatures"
+    "school" | "classrooms" | "teachers" | "calendar" | "year_tools" | "signatures"
   >("school");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{
@@ -437,6 +439,18 @@ export default function SettingsPage() {
           >
             <Users className="w-3.5 h-3.5" />
             <span>ทำเนียบครู ({teachersRoster.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("calendar")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+              tab === "calendar"
+                ? "bg-white text-teal-800 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <CalendarDays className="w-3.5 h-3.5" />
+            <span>ปฏิทินวันหยุด/ชดเชย</span>
           </button>
           <button
             type="button"
@@ -887,6 +901,7 @@ export default function SettingsPage() {
         </div>
       )}
 
+      {tab === "calendar" && <SchoolCalendarPanel />}
       {tab === "year_tools" && <YearToolsPanel />}
       {tab === "signatures" && <ESignaturePanel />}
 

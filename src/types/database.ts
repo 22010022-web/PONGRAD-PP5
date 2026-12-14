@@ -174,6 +174,17 @@ export interface ESignature {
   updated_at?: string;
 }
 
+export type SchoolCalendarDayType = "holiday" | "makeup" | "activity";
+
+export interface SchoolCalendarDay {
+  id: string;
+  academic_year_id: string;
+  event_date: string; // YYYY-MM-DD
+  day_type: SchoolCalendarDayType;
+  title: string;
+  created_at?: string;
+}
+
 export const PRIMARY_GRADE_LEVELS = [
   "ประถมศึกษาปีที่ 1",
   "ประถมศึกษาปีที่ 2",
