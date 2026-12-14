@@ -32,11 +32,17 @@ import {
   School,
 } from "lucide-react";
 
-const NAV_ITEMS = [
+const NAV_ITEMS: Array<{
+  href: string;
+  label: string;
+  sub: string;
+  icon: React.ComponentType<{ className?: string }>;
+  managerOnly?: boolean;
+}> = [
   {
     href: "/",
     label: "แดชบอร์ด",
-    sub: "ภาพรวมทั้งโรงเรียน",
+    sub: "ภาพรวมห้องเรียน",
     icon: LayoutDashboard,
   },
   {
@@ -44,6 +50,7 @@ const NAV_ITEMS = [
     label: "ตั้งค่าโรงเรียน/ห้องเรียน",
     sub: "ปีการศึกษา & ครูประจำชั้น",
     icon: Settings,
+    managerOnly: true,
   },
   {
     href: "/students",
@@ -92,6 +99,7 @@ const NAV_ITEMS = [
     label: "นำเข้า Excel ปพ.5",
     sub: "อัปโหลดไฟล์ .xlsx เดิม",
     icon: FileUp,
+    managerOnly: true,
   },
   {
     href: "/remedial",
@@ -104,6 +112,7 @@ const NAV_ITEMS = [
     label: "ประวัติการแก้ไขคะแนน",
     sub: "Audit Log ตรวจสอบย้อนหลัง",
     icon: ShieldCheck,
+    managerOnly: true,
   },
   {
     href: "/parent",
@@ -122,11 +131,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     teacher,
     activeYear,
     classrooms,
+    selectedClassroom,
     selectedClassroomId,
     setSelectedClassroomId,
+    isManager,
     signOut,
   } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.managerOnly || isManager
+  );
 
   if (pathname === "/login" || pathname.startsWith("/parent")) {
     return (
@@ -181,7 +196,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
               {/* Nav Menu */}
               <nav className="space-y-1">
-                {NAV_ITEMS.map((item) => {
+                {visibleNavItems.map((item) => {
                   const Icon = item.icon;
                   const isActive =
                     item.href === "/"
@@ -295,30 +310,36 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               {/* Global Classroom Switcher */}
               <div className="flex items-center gap-2 ml-auto">
                 <label className="text-xs font-bold text-slate-600 hidden sm:inline">
-                  ห้องเรียนที่กำลังทำงาน:
+                  {isManager ? "ห้องเรียนที่กำลังทำงาน:" : "ชั้นประจำชั้นของฉัน:"}
                 </label>
-                <select
-                  value={selectedClassroomId}
-                  onChange={(e) => setSelectedClassroomId(e.target.value)}
-                  className="px-3 py-2 rounded-xl text-xs font-bold text-teal-900 glass-input min-w-[160px]"
-                >
-                  {classrooms.length === 0 ? (
-                    <option value="">ยังไม่มีห้องเรียน</option>
-                  ) : (
-                    classrooms.map((room) => (
-                      <option key={room.id} value={room.id}>
-                        ชั้น {formatShortClassroom(room)} (
-                        {room.homeroom_teacher_1_name
-                          ? room.homeroom_teacher_1_name.replace(
-                              /^(นางสาว|นาง|นาย)/,
-                              "ครู"
-                            )
-                          : "ยังไม่ระบุครู"}
-                        )
-                      </option>
-                    ))
-                  )}
-                </select>
+                {!isManager && classrooms.length === 1 && selectedClassroom ? (
+                  <div className="px-3.5 py-2 rounded-xl text-xs font-bold text-teal-900 bg-teal-50 border border-teal-200">
+                    ชั้น {formatShortClassroom(selectedClassroom)}
+                  </div>
+                ) : (
+                  <select
+                    value={selectedClassroomId}
+                    onChange={(e) => setSelectedClassroomId(e.target.value)}
+                    className="px-3 py-2 rounded-xl text-xs font-bold text-teal-900 glass-input min-w-[160px]"
+                  >
+                    {classrooms.length === 0 ? (
+                      <option value="">ยังไม่มีห้องเรียน</option>
+                    ) : (
+                      classrooms.map((room) => (
+                        <option key={room.id} value={room.id}>
+                          ชั้น {formatShortClassroom(room)} (
+                          {room.homeroom_teacher_1_name
+                            ? room.homeroom_teacher_1_name.replace(
+                                /^(นางสาว|นาง|นาย)/,
+                                "ครู"
+                              )
+                            : "ยังไม่ระบุครู"}
+                          )
+                        </option>
+                      ))
+                    )}
+                  </select>
+                )}
               </div>
             </div>
           </header>
@@ -356,7 +377,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
 
                   <nav className="space-y-1">
-                    {NAV_ITEMS.map((item) => {
+                    {visibleNavItems.map((item) => {
                       const Icon = item.icon;
                       const isActive =
                         item.href === "/"

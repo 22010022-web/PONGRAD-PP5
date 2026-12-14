@@ -94,6 +94,7 @@ interface AuthContextType {
   teachersRoster: TeacherRoster[];
   academicYears: AcademicYear[];
   activeYear: AcademicYear;
+  allClassrooms: Classroom[];
   classrooms: Classroom[];
   selectedClassroomId: string;
   selectedClassroom: Classroom | null;
@@ -131,7 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [activeYear, setActiveYear] = useState<AcademicYear>(
     DEFAULT_ACADEMIC_YEAR
   );
-  const [classrooms, setClassrooms] = useState<Classroom[]>(
+  const [allClassrooms, setAllClassrooms] = useState<Classroom[]>(
     FALLBACK_CLASSROOMS
   );
   const [selectedClassroomId, setSelectedClassroomIdState] = useState<string>(
@@ -217,16 +218,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (!roomsErr && roomsData) {
           const rooms = roomsData as Classroom[];
-          setClassrooms(rooms);
-          if (rooms.length > 0) {
-            setSelectedClassroomIdState((prev) => {
-              if (prev && rooms.some((r) => r.id === prev)) return prev;
-              const p6 = rooms.find((r) =>
-                r.grade_level.includes("ประถมศึกษาปีที่ 6")
-              );
-              return p6 ? p6.id : rooms[0].id;
-            });
-          } else {
+          setAllClassrooms(rooms);
+          if (rooms.length === 0) {
             setSelectedClassroomIdState("");
           }
         }
@@ -256,8 +249,94 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .maybeSingle();
           if (teacherData) {
             setTeacher(teacherData as TeacherRoster);
+            return;
           }
         }
+
+        // Fallback match by full_name if teacher_id wasn't linked
+        if (typedProfile.full_name) {
+          const { data: teacherByName } = await supabase
+            .from("teachers")
+            .select("*")
+            .eq("name", typedProfile.full_name.trim())
+            .maybeSingle();
+          if (teacherByName) {
+            setTeacher(teacherByName as TeacherRoster);
+          }
+        }
+        return;
+      }
+
+      // Auto-sync user who already registered in PONGRAD-PLAN (auth.users exists, pp5.profiles missing)
+      const meta = (currentUser.user_metadata || {}) as Record<string, unknown>;
+      const metaTeacherId =
+        typeof meta.teacher_id === "string" ? meta.teacher_id.trim() : "";
+      const metaName =
+        typeof meta.teacher_name === "string" && meta.teacher_name.trim()
+          ? meta.teacher_name.trim()
+          : typeof meta.full_name === "string" && meta.full_name.trim()
+            ? meta.full_name.trim()
+            : "";
+
+      let matchedTeacher: TeacherRoster | null = null;
+      if (metaTeacherId) {
+        const { data: tById } = await supabase
+          .from("teachers")
+          .select("*")
+          .eq("id", metaTeacherId)
+          .maybeSingle();
+        if (tById) matchedTeacher = tById as TeacherRoster;
+      }
+      if (!matchedTeacher && metaName) {
+        const { data: tByName } = await supabase
+          .from("teachers")
+          .select("*")
+          .eq("name", metaName)
+          .maybeSingle();
+        if (tByName) matchedTeacher = tByName as TeacherRoster;
+      }
+
+      const resolvedRole: UserRole =
+        matchedTeacher?.default_role ||
+        (meta.role === "admin" ||
+        meta.role === "director" ||
+        meta.role === "academic_head" ||
+        meta.role === "teacher"
+          ? meta.role
+          : "teacher");
+
+      const resolvedName =
+        matchedTeacher?.name || metaName || currentUser.email || "ผู้ใช้งาน";
+
+      const { data: createdProfile } = await supabase
+        .from("profiles")
+        .upsert(
+          {
+            id: currentUser.id,
+            full_name: resolvedName,
+            role: resolvedRole,
+            email: currentUser.email ?? null,
+            teacher_id: matchedTeacher?.id ?? null,
+          },
+          { onConflict: "id" }
+        )
+        .select("*")
+        .maybeSingle();
+
+      if (createdProfile) {
+        setProfile(createdProfile as Profile);
+      } else {
+        setProfile({
+          id: currentUser.id,
+          full_name: resolvedName,
+          role: resolvedRole,
+          email: currentUser.email ?? null,
+          teacher_id: matchedTeacher?.id ?? null,
+          created_at: new Date().toISOString(),
+        });
+      }
+      if (matchedTeacher) {
+        setTeacher(matchedTeacher);
       }
     } catch (err) {
       console.error("Error fetching profile:", err);
@@ -356,6 +435,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setProfile(null);
     setTeacher(null);
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem("pp5_selected_classroom_id");
+    }
   };
 
   const isManager =
@@ -363,6 +445,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     profile?.role === "director" ||
     profile?.role === "academic_head" ||
     !isConfigured;
+
+  const currentTeacherName = (teacher?.name || profile?.full_name || "").trim();
+
+  // แยกห้องเรียนของใครของมัน: ผู้บริหาร/ฝ่ายวิชาการเห็นทุกชั้น, ครูประจำชั้นเห็นเฉพาะชั้นประจำชั้นของตัวเอง
+  const classrooms = React.useMemo(() => {
+    if (isManager || !user) return allClassrooms;
+    if (!currentTeacherName) return allClassrooms;
+    const ownRooms = allClassrooms.filter(
+      (r) =>
+        r.homeroom_teacher_1_name?.trim() === currentTeacherName ||
+        r.homeroom_teacher_2_name?.trim() === currentTeacherName
+    );
+    return ownRooms.length > 0 ? ownRooms : allClassrooms;
+  }, [allClassrooms, isManager, user, currentTeacherName]);
+
+  // Auto-select the teacher's own classroom when their scoped classrooms change
+  useEffect(() => {
+    if (classrooms.length === 0) return;
+    if (!classrooms.some((c) => c.id === selectedClassroomId)) {
+      const ownRoom = currentTeacherName
+        ? classrooms.find(
+            (r) =>
+              r.homeroom_teacher_1_name?.trim() === currentTeacherName ||
+              r.homeroom_teacher_2_name?.trim() === currentTeacherName
+          )
+        : null;
+      const nextId = ownRoom ? ownRoom.id : classrooms[0].id;
+      setSelectedClassroomIdState(nextId);
+    }
+  }, [classrooms, selectedClassroomId, currentTeacherName]);
 
   const selectedClassroom =
     classrooms.find((c) => c.id === selectedClassroomId) ||
@@ -378,6 +490,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         teachersRoster,
         academicYears,
         activeYear,
+        allClassrooms,
         classrooms,
         selectedClassroomId: selectedClassroom?.id || "",
         selectedClassroom,

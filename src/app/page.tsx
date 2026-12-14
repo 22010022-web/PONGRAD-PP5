@@ -55,6 +55,7 @@ export default function DashboardPage() {
     classrooms,
     teachersRoster,
     setSelectedClassroomId,
+    isManager,
     isConfigured,
     isSchemaReady,
   } = useAuth();
@@ -144,13 +145,15 @@ export default function DashboardPage() {
               <BookOpen className="w-4 h-4" />
               <span>จัดการรายวิชา</span>
             </Link>
-            <Link
-              href="/settings"
-              className="px-4 py-2.5 rounded-2xl bg-white/85 hover:bg-white text-slate-700 border border-slate-200 font-bold text-xs sm:text-sm shadow-xs transition-all flex items-center gap-1.5"
-            >
-              <Settings className="w-4 h-4" />
-              <span>ตั้งค่าโรงเรียน</span>
-            </Link>
+            {isManager && (
+              <Link
+                href="/settings"
+                className="px-4 py-2.5 rounded-2xl bg-white/85 hover:bg-white text-slate-700 border border-slate-200 font-bold text-xs sm:text-sm shadow-xs transition-all flex items-center gap-1.5"
+              >
+                <Settings className="w-4 h-4" />
+                <span>ตั้งค่าโรงเรียน</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>
