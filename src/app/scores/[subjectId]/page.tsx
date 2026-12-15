@@ -24,6 +24,7 @@ import {
 } from "@/types/database";
 import {
   AlertCircle,
+  ArrowDownToLine,
   ArrowLeft,
   CheckCircle2,
   Loader2,
@@ -88,6 +89,16 @@ export default function SubjectScoreGridPage() {
   const [indTitle, setIndTitle] = useState("");
   const [indType, setIndType] = useState<IndicatorType>("ระหว่างทาง");
   const [indMax, setIndMax] = useState<number>(10);
+
+  const [fillTarget, setFillTarget] = useState<{
+    kind: "indicator" | "final";
+    label: string;
+    max: number;
+    indicatorId?: string;
+    term?: 1 | 2;
+  } | null>(null);
+  const [fillValue, setFillValue] = useState<string>("");
+  const [fillOnlyEmpty, setFillOnlyEmpty] = useState<boolean>(true);
 
   const gridRef = useRef<HTMLTableElement | null>(null);
 
@@ -227,6 +238,70 @@ export default function SubjectScoreGridPage() {
   const setOverride = (studentId: string, value: string) => {
     setOverrides((prev) => ({ ...prev, [studentId]: value }));
     setDirtyEnroll((prev) => new Set(prev).add(studentId));
+  };
+
+  const openFillColumn = (target: NonNullable<typeof fillTarget>) => {
+    if (isGradingLocked) return;
+    setFillTarget(target);
+    setFillValue(String(target.max));
+    setFillOnlyEmpty(true);
+  };
+
+  const handleApplyFillColumn = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fillTarget || isGradingLocked) return;
+    const parsed = parseCell(fillValue, fillTarget.max);
+    if (parsed.invalid) {
+      notify("error", `กรุณากรอกคะแนนระหว่าง 0 ถึง ${fillTarget.max} (หรือ -1/ร)`);
+      return;
+    }
+
+    const normalizedVal = parsed.is_missing
+      ? "-1"
+      : parsed.score !== null
+        ? String(parsed.score)
+        : "";
+
+    const updates: Record<string, string> = {};
+    const nextScoreDirty: string[] = [];
+    const nextEnrollDirty: string[] = [];
+    let count = 0;
+
+    students.forEach((stu) => {
+      if (stu.status !== "active") return;
+      const key =
+        fillTarget.kind === "indicator"
+          ? scoreKey(stu.id, fillTarget.indicatorId!)
+          : finalKey(stu.id, fillTarget.term!);
+      const cur = (draft[key] ?? "").trim();
+      if (fillOnlyEmpty && cur !== "") return;
+      updates[key] = normalizedVal;
+      if (fillTarget.kind === "indicator") nextScoreDirty.push(key);
+      else nextEnrollDirty.push(stu.id);
+      count++;
+    });
+
+    if (count > 0) {
+      setDraft((prev) => ({ ...prev, ...updates }));
+      if (nextScoreDirty.length > 0) {
+        setDirtyScores((prev) => {
+          const n = new Set(prev);
+          nextScoreDirty.forEach((k) => n.add(k));
+          return n;
+        });
+      }
+      if (nextEnrollDirty.length > 0) {
+        setDirtyEnroll((prev) => {
+          const n = new Set(prev);
+          nextEnrollDirty.forEach((id) => n.add(id));
+          return n;
+        });
+      }
+      notify("success", `กรอกคะแนน "${fillTarget.label}" ให้ ${count} คนเรียบร้อยแล้ว`);
+    } else {
+      notify("error", "ไม่มีช่องว่างให้กรอก (หากต้องการเขียนทับให้เอาเครื่องหมาย 'เฉพาะช่องว่าง' ออก)");
+    }
+    setFillTarget(null);
   };
 
   /** วางคะแนนหลายช่องจาก Excel / Google Sheets (Ctrl+V รองรับทั้งแถวและคอลัมน์) */
@@ -703,12 +778,31 @@ export default function SubjectScoreGridPage() {
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
-                        <div
-                          className={`mt-1 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                            ind.indicator_type === "ปลายทาง" ? "bg-indigo-100 text-indigo-700" : "bg-teal-50 text-teal-700"
-                          }`}
-                        >
-                          {ind.indicator_type} · {Number(ind.max_score)}
+                        <div className="mt-1 flex items-center justify-center gap-1">
+                          <div
+                            className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                              ind.indicator_type === "ปลายทาง" ? "bg-indigo-100 text-indigo-700" : "bg-teal-50 text-teal-700"
+                            }`}
+                          >
+                            {ind.indicator_type} · {Number(ind.max_score)}
+                          </div>
+                          {!isGradingLocked && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openFillColumn({
+                                  kind: "indicator",
+                                  label: ind.title,
+                                  max: Number(ind.max_score),
+                                  indicatorId: ind.id,
+                                })
+                              }
+                              className="p-0.5 rounded hover:bg-teal-100 text-slate-400 hover:text-teal-700 transition-colors"
+                              title="กรอกคะแนนเท่ากันทั้งห้องในคอลัมน์นี้"
+                            >
+                              <ArrowDownToLine className="w-3 h-3" />
+                            </button>
+                          )}
                         </div>
                       </th>
                     ))}
@@ -721,7 +815,26 @@ export default function SubjectScoreGridPage() {
                       <div className="text-[10px] font-normal text-slate-500">ปรับ /{formativeMax}</div>
                     </th>
                     <th className="py-2 px-2 text-center min-w-[84px] bg-amber-50">
-                      ปลายภาค {tab}
+                      <div className="flex items-center justify-center gap-1">
+                        <span>ปลายภาค {tab}</span>
+                        {!isGradingLocked && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openFillColumn({
+                                kind: "final",
+                                label: `ปลายภาค ${tab}`,
+                                max: summativeMax,
+                                term: tab,
+                              })
+                            }
+                            className="p-0.5 rounded hover:bg-amber-200 text-amber-600 transition-colors"
+                            title="กรอกคะแนนปลายภาคเท่ากันทั้งห้อง"
+                          >
+                            <ArrowDownToLine className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                       <div className="text-[10px] font-normal text-slate-500">/{summativeMax}</div>
                     </th>
                     <th className="py-2 px-2 text-center min-w-[70px] bg-teal-50">
@@ -932,6 +1045,87 @@ export default function SubjectScoreGridPage() {
               </button>
               <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">
                 เพิ่มช่องคะแนน
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Fill Column Modal */}
+      {fillTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleApplyFillColumn}
+            className="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
+                  <ArrowDownToLine className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="font-display font-bold text-sm text-slate-800">
+                    กรอกคะแนนเท่ากันทั้งห้อง
+                  </h2>
+                  <p className="text-[11px] text-slate-500 truncate max-w-[210px]">
+                    {fillTarget.label} (เต็ม {fillTarget.max})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFillTarget(null)}
+                className="p-1 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                คะแนนที่ต้องการกรอก (0 – {fillTarget.max} หรือ ร/-1)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  autoFocus
+                  value={fillValue}
+                  onChange={(e) => setFillValue(e.target.value)}
+                  className="flex-1 px-3 py-2.5 rounded-xl text-sm font-bold glass-input text-center"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFillValue(String(fillTarget.max))}
+                  className="px-3 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold border border-teal-200"
+                >
+                  เต็ม ({fillTarget.max})
+                </button>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={fillOnlyEmpty}
+                onChange={(e) => setFillOnlyEmpty(e.target.checked)}
+                className="w-4 h-4 accent-teal-600 rounded"
+              />
+              <span>กรอกเฉพาะช่องที่ยังว่าง (ไม่ทับคะแนนเดิม)</span>
+            </label>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setFillTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold"
+              >
+                กรอกคะแนนทั้งห้อง
               </button>
             </div>
           </form>

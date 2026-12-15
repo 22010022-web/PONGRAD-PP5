@@ -6,6 +6,7 @@ import { useAuth } from "@/context/auth-context";
 import { formatFullClassroom, formatShortClassroom } from "@/types/database";
 import {
   ArrowRight,
+  Award,
   BookOpenCheck,
   FileSpreadsheet,
   FileText,
@@ -39,10 +40,20 @@ const REPORT_CARDS = [
     badge: "เอกสารที่ 3 · ปพ.6",
     title: "ใบรายงานผลการพัฒนาคุณภาพผู้เรียน ประจำปี (ปพ.6)",
     description:
-      "ใบรายงานผลประจำปีฉบับสมบูรณ์: คะแนนเทอม 1 + เทอม 2 = 100, เกรดรายวิชา, GPA และลำดับที่, สรุปเวลาเรียนตลอดปี, ผลประเมิน 3 ด้านครบทุกข้อ รองรับพิมพ์ทั้งห้อง",
+      "ใบรายงานผลประจำปีฉบับสมบูรณ์: คะแนนเทอม 1 + เทอม 2 = 100, เกรดรายวิชา, GPA และลำดับที่, สรุปเวลาเรียนตลอดปี, ผลประเมิน 3 ด้านครบทุกข้อ พร้อมความเห็นครูอัจฉริยะและ QR ผู้ปกครอง",
     icon: GraduationCap,
     accent: "from-indigo-600 to-violet-600",
     pill: "bg-indigo-100 text-indigo-800",
+  },
+  {
+    href: "/reports/pp7",
+    badge: "เอกสารที่ 4 · ปพ.7",
+    title: "ใบรับรองการเป็นนักเรียน / ใบรับรองผลการเรียน (ปพ.7)",
+    description:
+      "แบบฟอร์มใบรับรองทางการขนาด A4 ดึงชื่อ-รหัสนักเรียน, ระดับชั้น, เกรดเฉลี่ย (GPA), โลโก้โรงเรียน และลายเซ็น ผอ. อัตโนมัติ พร้อมช่องติดรูปถ่ายและ QR ตรวจสอบผลออนไลน์",
+    icon: Award,
+    accent: "from-amber-600 to-orange-600",
+    pill: "bg-amber-100 text-amber-800",
   },
 ];
 
@@ -94,8 +105,8 @@ export default function ReportsHubPage() {
         </div>
       </div>
 
-      {/* 3 Report Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      {/* Report Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {REPORT_CARDS.map((card) => {
           const Icon = card.icon;
           return (

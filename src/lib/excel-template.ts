@@ -24,6 +24,30 @@ export interface TemplateIndicatorInput {
   max_score: number;
 }
 
+export interface TemplateScoreInput {
+  student_code: string;
+  term: 1 | 2;
+  sort_order: number;
+  score: number | null;
+  is_missing: boolean;
+}
+
+export interface TemplateEnrollmentInput {
+  student_code: string;
+  term1_final_score: number | null;
+  term2_final_score: number | null;
+  term1_final_missing?: boolean;
+  term2_final_missing?: boolean;
+  override_grade?: string | null;
+}
+
+export interface TemplateAssessmentInput {
+  student_code: string;
+  characteristics?: Record<string, number>;
+  reading_writing?: Record<string, number>;
+  competencies?: Record<string, { term1?: number; term2?: number }>;
+}
+
 export interface TemplateSubjectInput {
   subject_code: string;
   subject_name: string;
@@ -32,14 +56,17 @@ export interface TemplateSubjectInput {
   ratio_formative: number;
   ratio_summative: number;
   indicators?: TemplateIndicatorInput[];
+  scores?: TemplateScoreInput[];
+  enrollments?: TemplateEnrollmentInput[];
 }
 
 export interface PP5TemplateOptions {
-  mode: "sample" | "classroom";
+  mode: "sample" | "classroom" | "backup";
   academicYear?: Partial<AcademicYear> | null;
   classroom?: Partial<Classroom> | null;
   students?: TemplateStudentInput[];
   subjects?: TemplateSubjectInput[];
+  assessments?: TemplateAssessmentInput[];
 }
 
 interface DefaultSubjectSeed {
@@ -481,8 +508,54 @@ export function buildPP5TemplateWorkbook(
         setCellByRC(wsSub, 7, T2_START_COL + idx, ind.max_score);
       });
 
-      // Sample scores only in "sample" mode for the first subject (ไทย) so teachers see an example
-      if (includeSampleScores && slot === 0) {
+      // Write real backup scores & enrollments when provided
+      if (
+        (sub.scores && sub.scores.length > 0) ||
+        (sub.enrollments && sub.enrollments.length > 0)
+      ) {
+        const studentRowByCode = new Map<string, number>();
+        students.forEach((stu, sIdx) => {
+          studentRowByCode.set(stu.student_code, 8 + sIdx);
+        });
+
+        const colByTermOrder = new Map<string, number>();
+        t1Indicators.slice(0, 39).forEach((ind, idx) => {
+          colByTermOrder.set(`1:${ind.sort_order}`, T1_START_COL + idx);
+        });
+        t2Indicators.slice(0, 39).forEach((ind, idx) => {
+          colByTermOrder.set(`2:${ind.sort_order}`, T2_START_COL + idx);
+        });
+
+        (sub.scores || []).forEach((sc) => {
+          const r = studentRowByCode.get(sc.student_code);
+          const c = colByTermOrder.get(`${sc.term}:${sc.sort_order}`);
+          if (r === undefined || c === undefined) return;
+          if (sc.is_missing) {
+            setCellByRC(wsSub, r, c, "ร");
+          } else if (sc.score !== null) {
+            setCellByRC(wsSub, r, c, sc.score);
+          }
+        });
+
+        (sub.enrollments || []).forEach((en) => {
+          const r = studentRowByCode.get(en.student_code);
+          if (r === undefined) return;
+          if (en.term1_final_missing) {
+            setCellByRC(wsSub, r, T1_FINAL_COL, "ร");
+          } else if (en.term1_final_score !== null) {
+            setCellByRC(wsSub, r, T1_FINAL_COL, en.term1_final_score);
+          }
+          if (en.term2_final_missing) {
+            setCellByRC(wsSub, r, T2_FINAL_COL, "ร");
+          } else if (en.term2_final_score !== null) {
+            setCellByRC(wsSub, r, T2_FINAL_COL, en.term2_final_score);
+          }
+          if (en.override_grade) {
+            setCellByRC(wsSub, r, OVERRIDE_COL, en.override_grade);
+          }
+        });
+      } else if (includeSampleScores && slot === 0) {
+        // Sample scores only in "sample" mode for the first subject (ไทย) so teachers see an example
         students.forEach((_stu, sIdx) => {
           const r = 8 + sIdx;
           effectiveT1.forEach((ind, idx) => {
@@ -553,7 +626,25 @@ export function buildPP5TemplateWorkbook(
   charLabels.forEach(([addr, label]) => setCell(wsChar, addr, label));
   addLinkedStudentColumns(wsChar, students);
 
-  if (includeSampleScores) {
+  const assessmentByCode = new Map<string, TemplateAssessmentInput>();
+  (options.assessments || []).forEach((a) => {
+    assessmentByCode.set(a.student_code, a);
+  });
+
+  if (assessmentByCode.size > 0) {
+    const charCols = ["H", "I", "J", "K", "L", "M", "N", "O"] as const;
+    students.forEach((stu, idx) => {
+      const a = assessmentByCode.get(stu.student_code);
+      if (!a?.characteristics) return;
+      const r = 8 + idx;
+      charCols.forEach((col, cIdx) => {
+        const val = a.characteristics?.[String(cIdx + 1)];
+        if (typeof val === "number" && Number.isFinite(val)) {
+          setCell(wsChar, `${col}${r}`, val);
+        }
+      });
+    });
+  } else if (includeSampleScores) {
     students.forEach((_stu, idx) => {
       const r = 8 + idx;
       ["H", "I", "J", "K", "L", "M", "N", "O"].forEach((col) => {
@@ -590,7 +681,20 @@ export function buildPP5TemplateWorkbook(
   rwLabels.forEach(([addr, label]) => setCell(wsRW, addr, label));
   addLinkedStudentColumns(wsRW, students);
 
-  if (includeSampleScores) {
+  if (assessmentByCode.size > 0) {
+    const rwCols = ["H", "I", "J", "K", "L"] as const;
+    students.forEach((stu, idx) => {
+      const a = assessmentByCode.get(stu.student_code);
+      if (!a?.reading_writing) return;
+      const r = 8 + idx;
+      rwCols.forEach((col, cIdx) => {
+        const val = a.reading_writing?.[String(cIdx + 1)];
+        if (typeof val === "number" && Number.isFinite(val)) {
+          setCell(wsRW, `${col}${r}`, val);
+        }
+      });
+    });
+  } else if (includeSampleScores) {
     students.forEach((_stu, idx) => {
       const r = 8 + idx;
       ["H", "I", "J", "K", "L"].forEach((col) => {
@@ -631,7 +735,22 @@ export function buildPP5TemplateWorkbook(
   });
   addLinkedStudentColumns(wsComp, students);
 
-  if (includeSampleScores) {
+  if (assessmentByCode.size > 0) {
+    students.forEach((stu, idx) => {
+      const a = assessmentByCode.get(stu.student_code);
+      if (!a?.competencies) return;
+      const r = 8 + idx;
+      compGroups.forEach((g, gIdx) => {
+        const item = a.competencies?.[`comp${gIdx + 1}`];
+        if (typeof item?.term1 === "number" && Number.isFinite(item.term1)) {
+          setCell(wsComp, `${g.t1}${r}`, item.term1);
+        }
+        if (typeof item?.term2 === "number" && Number.isFinite(item.term2)) {
+          setCell(wsComp, `${g.t2}${r}`, item.term2);
+        }
+      });
+    });
+  } else if (includeSampleScores) {
     students.forEach((_stu, idx) => {
       const r = 8 + idx;
       compGroups.forEach((g) => {
@@ -682,9 +801,14 @@ export function downloadPP5TemplateExcel(options: PP5TemplateOptions): void {
   const roomNum = options.classroom?.room_number || "1";
   const yearBe = options.academicYear?.year_be || 2569;
   const suffix =
-    options.mode === "classroom"
-      ? `ป.${gradeNum}-${roomNum}-${yearBe}`
-      : `แม่แบบตัวอย่าง-${yearBe}`;
-  const fileName = `แบบฟอร์มนำเข้า-ปพ5-${suffix}.xlsx`;
+    options.mode === "backup"
+      ? `สำรองข้อมูลเต็ม-ป.${gradeNum}-${roomNum}-${yearBe}`
+      : options.mode === "classroom"
+        ? `ป.${gradeNum}-${roomNum}-${yearBe}`
+        : `แม่แบบตัวอย่าง-${yearBe}`;
+  const fileName =
+    options.mode === "backup"
+      ? `PP5-${suffix}.xlsx`
+      : `แบบฟอร์มนำเข้า-ปพ5-${suffix}.xlsx`;
   XLSX.writeFile(wb, fileName);
 }

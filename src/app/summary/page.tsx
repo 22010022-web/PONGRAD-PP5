@@ -23,6 +23,7 @@ import {
   SubjectEnrollment,
 } from "@/types/database";
 import { exportClassroomSummaryToExcel } from "@/lib/excel-exporter";
+import { downloadPP5TemplateExcel } from "@/lib/excel-template";
 import {
   Bar,
   BarChart,
@@ -37,6 +38,7 @@ import {
   AlertCircle,
   BarChart3,
   Download,
+  HardDriveDownload,
   Loader2,
   RefreshCw,
   Table2,
@@ -425,6 +427,101 @@ export default function ClassroomSummaryPage() {
 
   const selectedChartSubject = subjects.find((s) => s.id === chartSubjectId);
 
+  const handleFullPP5Backup = () => {
+    const codeByStudentId = new Map<string, string>();
+    students.forEach((s) => codeByStudentId.set(s.id, s.student_code));
+
+    const indById = new Map<string, Indicator>();
+    indicators.forEach((ind) => indById.set(ind.id, ind));
+
+    const backupSubjects = subjects.map((sub) => {
+      const subInds = indicators
+        .filter((i) => i.subject_id === sub.id)
+        .sort((a, b) => a.term - b.term || a.sort_order - b.sort_order);
+
+      const subIndIds = new Set(subInds.map((i) => i.id));
+      const subScores = scores
+        .filter((sc) => subIndIds.has(sc.indicator_id))
+        .map((sc) => {
+          const ind = indById.get(sc.indicator_id);
+          const studentCode = codeByStudentId.get(sc.student_id);
+          if (!ind || !studentCode) return null;
+          return {
+            student_code: studentCode,
+            term: (ind.term === 2 ? 2 : 1) as 1 | 2,
+            sort_order: ind.sort_order,
+            score: sc.score !== null ? Number(sc.score) : null,
+            is_missing: Boolean(sc.is_missing),
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      const subEnrollments = enrollments
+        .filter((en) => en.subject_id === sub.id)
+        .map((en) => {
+          const studentCode = codeByStudentId.get(en.student_id);
+          if (!studentCode) return null;
+          return {
+            student_code: studentCode,
+            term1_final_score:
+              en.term1_final_score !== null ? Number(en.term1_final_score) : null,
+            term2_final_score:
+              en.term2_final_score !== null ? Number(en.term2_final_score) : null,
+            term1_final_missing: Boolean(en.term1_final_missing),
+            term2_final_missing: Boolean(en.term2_final_missing),
+            override_grade: en.override_grade,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      return {
+        subject_code: sub.subject_code,
+        subject_name: sub.subject_name,
+        subject_type: sub.subject_type,
+        hours_per_year: sub.hours_per_year,
+        ratio_formative: sub.ratio_formative,
+        ratio_summative: sub.ratio_summative,
+        indicators: subInds.map((i) => ({
+          term: (i.term === 2 ? 2 : 1) as 1 | 2,
+          sort_order: i.sort_order,
+          title: i.title,
+          max_score: Number(i.max_score),
+        })),
+        scores: subScores,
+        enrollments: subEnrollments,
+      };
+    });
+
+    const backupAssessments = assessments
+      .map((a) => {
+        const studentCode = codeByStudentId.get(a.student_id);
+        if (!studentCode) return null;
+        return {
+          student_code: studentCode,
+          characteristics: a.characteristics || {},
+          reading_writing: a.reading_writing || {},
+          competencies: a.competencies || {},
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    downloadPP5TemplateExcel({
+      mode: "backup",
+      academicYear: activeYear,
+      classroom: selectedClassroom,
+      students: students.map((s) => ({
+        seat_no: s.seat_no,
+        student_code: s.student_code,
+        prefix: s.prefix,
+        first_name: s.first_name,
+        last_name: s.last_name,
+        status: s.status,
+      })),
+      subjects: backupSubjects,
+      assessments: backupAssessments,
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -479,7 +576,18 @@ export default function ClassroomSummaryPage() {
             className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow-sm hover:shadow-md flex items-center gap-1.5 transition-all disabled:opacity-40"
           >
             <Download className="w-4 h-4" />
-            <span>ส่งออก Excel (.xlsx)</span>
+            <span>ส่งออกสรุป Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleFullPP5Backup}
+            disabled={loading || students.length === 0}
+            title="ส่งออกไฟล์ ปพ.5 ครบทุกชีต (นักเรียน + คะแนนทุกตัวชี้วัด + ประเมิน 3 ด้าน) ที่สามารถนำกลับเข้าระบบได้ 100%"
+            className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm hover:shadow-md flex items-center gap-1.5 transition-all disabled:opacity-40"
+          >
+            <HardDriveDownload className="w-4 h-4" />
+            <span>สำรอง ปพ.5 เต็มรูปแบบ</span>
           </button>
         </div>
       </div>

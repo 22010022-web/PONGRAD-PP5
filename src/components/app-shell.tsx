@@ -13,6 +13,7 @@ import Footer from "@/components/footer";
 import { useESignatures } from "@/lib/use-e-signatures";
 import {
   LayoutDashboard,
+  Building2,
   Settings,
   Users,
   BookOpen,
@@ -45,6 +46,13 @@ const NAV_ITEMS: Array<{
     label: "แดชบอร์ด",
     sub: "ภาพรวมห้องเรียน",
     icon: LayoutDashboard,
+  },
+  {
+    href: "/executive",
+    label: "ภาพรวมทั้งโรงเรียน",
+    sub: "สถิติ ป.1–ป.6 & กลุ่มเสี่ยง",
+    icon: Building2,
+    managerOnly: true,
   },
   {
     href: "/settings",

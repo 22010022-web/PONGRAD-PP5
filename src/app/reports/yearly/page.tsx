@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useClassroomReportData } from "@/lib/use-classroom-report-data";
 import { useESignatures } from "@/lib/use-e-signatures";
+import ParentQrBadge from "@/components/parent-qr-badge";
+import { generateSmartRemark, REMARK_PRESETS } from "@/lib/smart-remarks";
 import {
   CHARACTERISTIC_ITEMS,
   COMPETENCY_ITEMS,
@@ -15,7 +17,10 @@ import {
   AlertCircle,
   ArrowLeft,
   Loader2,
+  MessageSquareText,
   Printer,
+  QrCode,
+  Sparkles,
   Users,
 } from "lucide-react";
 
@@ -41,6 +46,63 @@ export default function ReportYearlyPage() {
   const schoolLogo = signatures["school_logo"];
 
   const [selectedStudentId, setSelectedStudentId] = useState<string>("all");
+  const [showRemarks, setShowRemarks] = useState<boolean>(true);
+  const [showQr, setShowQr] = useState<boolean>(true);
+  const [remarksMap, setRemarksMap] = useState<Record<string, string>>({});
+
+  const remarksStorageKey = `pp5_remarks:${activeYear.year_be}:${selectedClassroomId}`;
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(remarksStorageKey);
+      setRemarksMap(saved ? JSON.parse(saved) : {});
+    } catch {
+      setRemarksMap({});
+    }
+  }, [remarksStorageKey]);
+
+  const updateRemark = (studentId: string, value: string) => {
+    setRemarksMap((prev) => {
+      const next = { ...prev, [studentId]: value };
+      try {
+        window.localStorage.setItem(remarksStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
+  const getAutoRemarkForRecord = (rec: (typeof records)[number]) => {
+    const failedOrMissingCount = subjects.filter((s) => {
+      const g = rec.bySubject[s.id]?.grade;
+      return g === "0" || g === "ร" || g === "มส" || g === "มผ";
+    }).length;
+
+    return generateSmartRemark({
+      gpa: rec.gpa,
+      attendancePercent: rec.attendance.percentage,
+      failedOrMissingCount,
+      charCode: rec.characteristics.code,
+      rwCode: rec.readingWriting.overall.code,
+      compCode: rec.competencies.overall.code,
+      isInactive: rec.student.status !== "active",
+    });
+  };
+
+  const handleAutoFillAllRemarks = () => {
+    const next: Record<string, string> = {};
+    records.forEach((rec) => {
+      next[rec.student.id] = getAutoRemarkForRecord(rec);
+    });
+    setRemarksMap(next);
+    setShowRemarks(true);
+    try {
+      window.localStorage.setItem(remarksStorageKey, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     if (records.length > 0 && selectedStudentId !== "all") {
@@ -145,6 +207,41 @@ export default function ReportYearlyPage() {
         </div>
       </div>
 
+      {/* Smart Remarks & QR Controls Bar (hidden on print) */}
+      <div className="glass-card rounded-2xl px-4 py-3 border border-white/80 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <label className="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showRemarks}
+              onChange={(e) => setShowRemarks(e.target.checked)}
+              className="w-4 h-4 accent-teal-600 rounded"
+            />
+            <MessageSquareText className="w-3.5 h-3.5 text-teal-600" />
+            <span>แสดงความเห็นครูประจำชั้นบนใบ ปพ.6</span>
+          </label>
+          <label className="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showQr}
+              onChange={(e) => setShowQr(e.target.checked)}
+              className="w-4 h-4 accent-indigo-600 rounded"
+            />
+            <QrCode className="w-3.5 h-3.5 text-indigo-600" />
+            <span>แสดง QR พอร์ทัลผู้ปกครอง</span>
+          </label>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAutoFillAllRemarks}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>สร้างความเห็นอัตโนมัติทั้งห้อง</span>
+        </button>
+      </div>
+
       {errorMsg && (
         <div className="p-3.5 rounded-2xl border bg-red-50 border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2 print:hidden">
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -167,25 +264,81 @@ export default function ReportYearlyPage() {
             const isInactive = stu.status !== "active";
             const charMap = rec.rawAssessment?.characteristics || {};
             const rwMap = rec.rawAssessment?.reading_writing || {};
+            const remarkText =
+              remarksMap[stu.id] !== undefined
+                ? remarksMap[stu.id]
+                : getAutoRemarkForRecord(rec);
 
             return (
-              <article
-                key={stu.id}
-                className="a4-sheet a4-page-break text-[11px] leading-snug text-black"
-              >
-                {/* Official School Header with Logo Left & ปพ.6 Right */}
-                <div className="relative flex items-center justify-center pb-1.5 border-b-2 border-black">
-                  {schoolLogo && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={schoolLogo.image_data_url}
-                      alt="ตราประจำโรงเรียน"
-                      className="h-[46px] w-[46px] object-contain absolute left-1 top-0"
+              <div key={stu.id} className="space-y-2 print:space-y-0">
+                {/* Inline Remark Editor (screen only) */}
+                {showRemarks && (
+                  <div className="max-w-[210mm] mx-auto bg-white/85 border border-slate-200/90 rounded-2xl p-3 space-y-2 print:hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-700">
+                        ความเห็นครูประจำชั้น — เลขที่ {stu.seat_no} {stu.prefix}
+                        {stu.first_name} {stu.last_name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateRemark(stu.id, getAutoRemarkForRecord(rec))
+                        }
+                        className="text-[11px] font-bold text-amber-700 hover:text-amber-800 inline-flex items-center gap-1"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>สร้างอัตโนมัติ</span>
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={remarkText}
+                      onChange={(e) => updateRemark(stu.id, e.target.value)}
+                      placeholder="พิมพ์ความเห็นครูประจำชั้น..."
+                      className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40"
                     />
-                  )}
-                  <div className="absolute right-0 top-0 border border-black px-2 py-0.5 text-[11px] font-bold">
-                    ปพ.6
+                    <div className="flex flex-wrap gap-1">
+                      {REMARK_PRESETS.map((preset, pIdx) => (
+                        <button
+                          key={pIdx}
+                          type="button"
+                          onClick={() => updateRemark(stu.id, preset)}
+                          className="text-[10px] px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-600 transition-colors truncate max-w-[220px]"
+                          title={preset}
+                        >
+                          + {preset}
+                        </button>
+                      ))}
+                    </div>
                   </div>
+                )}
+
+                <article
+                  className="a4-sheet a4-page-break text-[11px] leading-snug text-black"
+                >
+                  {/* Official School Header with Logo Left & ปพ.6 + QR Right */}
+                  <div className="relative flex items-center justify-center pb-1.5 border-b-2 border-black">
+                    {schoolLogo && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={schoolLogo.image_data_url}
+                        alt="ตราประจำโรงเรียน"
+                        className="h-[46px] w-[46px] object-contain absolute left-1 top-0"
+                      />
+                    )}
+                    <div className="absolute right-0 top-0 flex items-start gap-1.5">
+                      {showQr && (
+                        <ParentQrBadge
+                          studentCode={stu.student_code}
+                          yearBe={activeYear.year_be}
+                          size={38}
+                          showLabel={false}
+                        />
+                      )}
+                      <div className="border border-black px-2 py-0.5 text-[11px] font-bold">
+                        ปพ.6
+                      </div>
+                    </div>
                   <div className="text-center space-y-0 px-14">
                     <h2 className="text-[14.5px] font-bold text-black">
                       แบบรายงานผลการพัฒนาคุณภาพผู้เรียนรายบุคคล ประจำปีการศึกษา{" "}
@@ -517,8 +670,20 @@ export default function ReportYearlyPage() {
                   </div>
                 </div>
 
+                {/* Smart Homeroom Teacher Remark Box */}
+                {showRemarks && remarkText.trim() && (
+                  <div className="mt-1.5 border border-black px-2 py-1 text-[10px] leading-tight a4-avoid-break">
+                    <span className="font-bold">ความเห็นครูประจำชั้น: </span>
+                    <span>{remarkText}</span>
+                  </div>
+                )}
+
                 {/* Official Signatures (Consistent Pongrad School Style) */}
-                <div className="mt-4 pt-1 grid grid-cols-3 gap-4 text-center text-[10px] a4-avoid-break">
+                <div
+                  className={`${
+                    showRemarks && remarkText.trim() ? "mt-2" : "mt-4"
+                  } pt-1 grid grid-cols-3 gap-4 text-center text-[10px] a4-avoid-break`}
+                >
                   <div className="space-y-0.5">
                     {teacher1Sig ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -580,7 +745,8 @@ export default function ReportYearlyPage() {
                     </div>
                   </div>
                 </div>
-              </article>
+                </article>
+              </div>
             );
           })}
         </div>

@@ -4,12 +4,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useClassroomReportData } from "@/lib/use-classroom-report-data";
 import { useESignatures } from "@/lib/use-e-signatures";
+import ParentQrBadge from "@/components/parent-qr-badge";
 import { formatFullClassroom, formatShortClassroom } from "@/types/database";
 import {
   AlertCircle,
   ArrowLeft,
   Loader2,
   Printer,
+  QrCode,
   Users,
 } from "lucide-react";
 
@@ -34,6 +36,7 @@ export default function ReportTerm1Page() {
   const schoolLogo = signatures["school_logo"];
 
   const [selectedStudentId, setSelectedStudentId] = useState<string>("all");
+  const [showQr, setShowQr] = useState<boolean>(true);
 
   useEffect(() => {
     if (records.length > 0 && selectedStudentId !== "all") {
@@ -118,6 +121,17 @@ export default function ReportTerm1Page() {
             ))}
           </select>
 
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/80 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showQr}
+              onChange={(e) => setShowQr(e.target.checked)}
+              className="w-3.5 h-3.5 accent-indigo-600 rounded"
+            />
+            <QrCode className="w-3.5 h-3.5 text-indigo-600" />
+            <span>QR ผู้ปกครอง</span>
+          </label>
+
           <button
             type="button"
             onClick={() => window.print()}
@@ -173,6 +187,16 @@ export default function ReportTerm1Page() {
                       alt="ตราประจำโรงเรียน"
                       className="h-[50px] w-[50px] object-contain absolute left-1 top-0"
                     />
+                  )}
+                  {showQr && (
+                    <div className="absolute right-0 top-0">
+                      <ParentQrBadge
+                        studentCode={stu.student_code}
+                        yearBe={activeYear.year_be}
+                        size={42}
+                        showLabel={false}
+                      />
+                    </div>
                   )}
                   <div className="text-center space-y-0.5 px-14">
                     <h2 className="text-[16px] font-bold text-black">
