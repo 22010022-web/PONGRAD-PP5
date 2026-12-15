@@ -7,6 +7,7 @@ import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
 import { useESignatures } from "@/lib/use-e-signatures";
 import ParentQrBadge from "@/components/parent-qr-badge";
+import { formatThaiOfficialName } from "@/lib/utils";
 import {
   calculateAttendanceSummary,
   calculateCharacteristicsAssessment,
@@ -510,7 +511,7 @@ function ParentPortalContent() {
             <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1">
               <CalendarCheck className="w-3.5 h-3.5 text-teal-600" />
               <span>
-                ครูประจำชั้น: {report.classroom.homeroom_teacher_1_name || "-"}
+                ครูประจำชั้น: {formatThaiOfficialName(report.classroom.homeroom_teacher_1_name, "-")}
               </span>
             </div>
           </div>

@@ -30,6 +30,7 @@ import {
   Subject,
   SubjectEnrollment,
 } from "@/types/database";
+import { formatThaiOfficialName } from "@/lib/utils";
 import {
   AlertCircle,
   AlertTriangle,
@@ -645,7 +646,7 @@ export default function ExecutiveDashboardPage() {
                         ชั้น {r.roomLabel}
                       </td>
                       <td className="py-2.5 px-3 text-slate-600">
-                        {r.classroom.homeroom_teacher_1_name || "-"}
+                        {formatThaiOfficialName(r.classroom.homeroom_teacher_1_name, "-")}
                       </td>
                       <td className="py-2.5 px-3 text-center font-semibold">
                         {r.activeStudents}{" "}

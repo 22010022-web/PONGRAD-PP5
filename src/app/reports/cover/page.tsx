@@ -7,6 +7,7 @@ import {
   useClassroomReportData,
 } from "@/lib/use-classroom-report-data";
 import { useESignatures } from "@/lib/use-e-signatures";
+import { formatThaiOfficialName } from "@/lib/utils";
 import { formatFullClassroom, formatShortClassroom } from "@/types/database";
 import {
   AlertCircle,
@@ -102,6 +103,7 @@ export default function ReportCoverPage() {
     selectedClassroom?.homeroom_teacher_2_name,
   ]
     .filter(Boolean)
+    .map((n) => formatThaiOfficialName(n))
     .join("   ");
 
   const minRows = Math.max(18, subjectGradeStats.length);
@@ -407,7 +409,7 @@ export default function ReportCoverPage() {
                 <span className="shrink-0">
                   ครูประจำชั้น
                   {selectedClassroom?.homeroom_teacher_1_name
-                    ? ` (${selectedClassroom.homeroom_teacher_1_name})`
+                    ? ` (${formatThaiOfficialName(selectedClassroom.homeroom_teacher_1_name)})`
                     : ""}
                 </span>
               </div>
@@ -427,7 +429,7 @@ export default function ReportCoverPage() {
                 <span className="shrink-0">
                   หัวหน้างานวัดผล/หัวหน้าวิชาการ
                   {activeYear.academic_head_name
-                    ? ` (${activeYear.academic_head_name})`
+                    ? ` (${formatThaiOfficialName(activeYear.academic_head_name)})`
                     : ""}
                 </span>
               </div>
@@ -462,7 +464,7 @@ export default function ReportCoverPage() {
                 <span>ผู้อำนวยการ</span>
               </div>
               <div className="font-semibold">
-                ( {activeYear.director_name || "นางสาวอำพร คงเจริญ"} )
+                ({formatThaiOfficialName(activeYear.director_name || "นางสาวอำพร คงเจริญ")})
               </div>
               <div className="text-[11.5px]">
                 วันที่..............เดือน.......................................พ.ศ...................

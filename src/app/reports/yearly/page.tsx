@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useClassroomReportData } from "@/lib/use-classroom-report-data";
 import { useESignatures } from "@/lib/use-e-signatures";
+import { formatThaiOfficialName } from "@/lib/utils";
 import ParentQrBadge from "@/components/parent-qr-badge";
 import { generateSmartRemark, REMARK_PRESETS } from "@/lib/smart-remarks";
 import {
@@ -125,10 +126,11 @@ export default function ReportYearlyPage() {
     }, 120);
   };
 
-  const homeroomTeacher =
+  const homeroomTeacher = formatThaiOfficialName(
     selectedClassroom?.homeroom_teacher_1_name ||
-    selectedClassroom?.homeroom_teacher_2_name ||
-    "........................................";
+      selectedClassroom?.homeroom_teacher_2_name ||
+      "........................................"
+  );
 
   return (
     <div className="space-y-6">
@@ -716,7 +718,7 @@ export default function ReportYearlyPage() {
                     )}
                     <div>ลงชื่อ...........................................</div>
                     <div className="font-semibold">
-                      ({activeYear.academic_head_name || "นางสาวชมพูนุท บุญอากาศ"})
+                      ({formatThaiOfficialName(activeYear.academic_head_name || "นางสาวชมพูนุท บุญอากาศ")})
                     </div>
                     <div>หัวหน้างานวัดผล/หัวหน้าวิชาการ</div>
                     <div className="text-[9px]">
@@ -737,7 +739,7 @@ export default function ReportYearlyPage() {
                     )}
                     <div>ลงชื่อ...........................................</div>
                     <div className="font-semibold">
-                      ({activeYear.director_name || "นางสาวอำพร คงเจริญ"})
+                      ({formatThaiOfficialName(activeYear.director_name || "นางสาวอำพร คงเจริญ")})
                     </div>
                     <div>ผู้อำนวยการ{activeYear.school_name}</div>
                     <div className="text-[9px]">

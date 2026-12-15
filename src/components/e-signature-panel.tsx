@@ -5,6 +5,7 @@ import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
 import { useESignatures } from "@/lib/use-e-signatures";
 import { formatShortClassroom } from "@/types/database";
+import { formatThaiOfficialName } from "@/lib/utils";
 import {
   AlertCircle,
   CheckCircle2,
@@ -38,12 +39,16 @@ export default function ESignaturePanel() {
       },
       {
         key: "director",
-        name: activeYear.director_name || "นางสาวอำพร คงเจริญ",
+        name: formatThaiOfficialName(
+          activeYear.director_name || "นางสาวอำพร คงเจริญ"
+        ),
         roleLabel: `ผู้อำนวยการ${activeYear.school_name}`,
       },
       {
         key: "academic_head",
-        name: activeYear.academic_head_name || "นางสาวชมพูนุท บุญอากาศ",
+        name: formatThaiOfficialName(
+          activeYear.academic_head_name || "นางสาวชมพูนุท บุญอากาศ"
+        ),
         roleLabel: "หัวหน้างานวัดผล / หัวหน้าฝ่ายวิชาการ",
       },
     ];
@@ -52,13 +57,15 @@ export default function ESignaturePanel() {
       const short = formatShortClassroom(room);
       list.push({
         key: `classroom:${room.id}:teacher1`,
-        name: room.homeroom_teacher_1_name || `ครูประจำชั้น ${short}`,
+        name: formatThaiOfficialName(
+          room.homeroom_teacher_1_name || `ครูประจำชั้น ${short}`
+        ),
         roleLabel: `ครูประจำชั้น ${short}`,
       });
       if (room.homeroom_teacher_2_name) {
         list.push({
           key: `classroom:${room.id}:teacher2`,
-          name: room.homeroom_teacher_2_name,
+          name: formatThaiOfficialName(room.homeroom_teacher_2_name),
           roleLabel: `ครูประจำชั้น (ร่วม) ${short}`,
         });
       }

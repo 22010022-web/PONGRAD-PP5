@@ -11,6 +11,7 @@ import {
 import { SetupBanner } from "@/components/setup-banner";
 import Footer from "@/components/footer";
 import { useESignatures } from "@/lib/use-e-signatures";
+import { formatThaiOfficialName } from "@/lib/utils";
 import {
   LayoutDashboard,
   Building2,
@@ -321,8 +322,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 truncate hidden sm:block">
-                    ผอ. {activeYear.director_name} · หัวหน้าวิชาการ/วัดผล:{" "}
-                    {activeYear.academic_head_name}
+                    ผอ. {formatThaiOfficialName(activeYear.director_name)} · หัวหน้าวิชาการ/วัดผล:{" "}
+                    {formatThaiOfficialName(activeYear.academic_head_name)}
                   </div>
                 </div>
               </div>

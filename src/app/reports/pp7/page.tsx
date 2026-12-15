@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useClassroomReportData } from "@/lib/use-classroom-report-data";
 import { useESignatures } from "@/lib/use-e-signatures";
+import { formatThaiOfficialName } from "@/lib/utils";
 import ParentQrBadge from "@/components/parent-qr-badge";
 import { formatFullClassroom, formatShortClassroom } from "@/types/database";
 import {
@@ -379,7 +380,7 @@ export default function ReportPP7Page() {
               )}
               <div>ลงชื่อ.........................................................</div>
               <div className="font-bold">
-                ({activeYear.director_name || "นางสาวอำพร คงเจริญ"})
+                ({formatThaiOfficialName(activeYear.director_name || "นางสาวอำพร คงเจริญ")})
               </div>
               <div>ผู้อำนวยการ{activeYear.school_name}</div>
             </div>

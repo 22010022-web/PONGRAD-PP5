@@ -11,6 +11,7 @@ import {
   Subject,
 } from "@/types/database";
 import AcademicMonitorPanel from "@/components/academic-monitor-panel";
+import { formatThaiOfficialName } from "@/lib/utils";
 import {
   Users,
   BookOpen,
@@ -232,7 +233,7 @@ export default function DashboardPage() {
             </div>
           </div>
           <p className="text-xs text-slate-500 mt-2 font-medium">
-            ผอ. {activeYear.director_name.replace(/^นางสาว/, "")}
+            ผอ. {formatThaiOfficialName(activeYear.director_name.replace(/^นางสาว/, ""))}
           </p>
         </div>
       </div>
@@ -367,10 +368,10 @@ export default function DashboardPage() {
                       </div>
                     </td>
                     <td className="py-3 px-4 font-semibold text-slate-800">
-                      {room.homeroom_teacher_1_name || "-"}
+                      {formatThaiOfficialName(room.homeroom_teacher_1_name, "-")}
                     </td>
                     <td className="py-3 px-4 text-slate-600">
-                      {room.homeroom_teacher_2_name || "-"}
+                      {formatThaiOfficialName(room.homeroom_teacher_2_name, "-")}
                     </td>
                     <td className="py-3 px-4 text-center">
                       <span className="px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold">

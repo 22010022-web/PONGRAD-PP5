@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
+import { formatThaiOfficialName } from "@/lib/utils";
 import {
   Classroom,
   formatFullClassroom, formatShortClassroom,
@@ -539,7 +540,7 @@ export default function SubjectsPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4 text-xs font-semibold text-slate-700">
-                      {sub.teacher_name || "-"}
+                      {formatThaiOfficialName(sub.teacher_name, "-")}
                     </td>
                     <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
                       <button

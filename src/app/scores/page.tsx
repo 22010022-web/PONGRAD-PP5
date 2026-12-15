@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
+import { formatThaiOfficialName } from "@/lib/utils";
 import { calculateTermMaxScores } from "@/lib/grading";
 import {
   formatFullClassroom,
@@ -249,7 +250,7 @@ export default function ScoresHubPage() {
                   </div>
                   {s.teacher_name && (
                     <div className="text-[11px] text-teal-700 font-medium">
-                      ครูผู้สอน: {s.teacher_name}
+                      ครูผู้สอน: {formatThaiOfficialName(s.teacher_name)}
                     </div>
                   )}
                 </div>

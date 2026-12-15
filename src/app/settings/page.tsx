@@ -568,6 +568,7 @@ export default function SettingsPage() {
                   type="text"
                   required
                   list="teachers-datalist"
+                  placeholder="เช่น นางสาวอำพร คงเจริญ"
                   value={schoolForm.director_name}
                   onChange={(e) =>
                     setSchoolForm({
@@ -587,6 +588,7 @@ export default function SettingsPage() {
                   type="text"
                   required
                   list="teachers-datalist"
+                  placeholder="เช่น นางสาวชมพูนุท บุญอากาศ"
                   value={schoolForm.academic_head_name}
                   onChange={(e) =>
                     setSchoolForm({
@@ -597,6 +599,9 @@ export default function SettingsPage() {
                   className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm glass-input"
                 />
               </div>
+              <p className="sm:col-span-2 text-[11px] text-teal-700 bg-teal-50/70 border border-teal-200/70 rounded-xl px-3 py-1.5">
+                💡 พิมพ์ชื่อ-นามสกุลโดยเว้นวรรคปกติ 1 เคาะได้เลย ระบบจะจัดเว้นวรรคระหว่างชื่อกับนามสกุล <strong>2 เคาะตามระเบียบงานสารบรรณไทย</strong> ให้อัตโนมัติตอนแสดงผลและพิมพ์รายงาน A4
+              </p>
             </div>
 
             <div className="grid grid-cols-3 gap-4">
@@ -1043,6 +1048,9 @@ export default function SettingsPage() {
                 placeholder="เว้นว่างได้หากมีครูประจำชั้นท่านเดียว"
                 className="w-full px-3 py-2.5 rounded-xl text-xs glass-input"
               />
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                พิมพ์เว้นวรรคปกติได้เลย ระบบจะจัดเป็น 2 เคาะตามระเบียบราชการให้ตอนออกรายงานอัตโนมัติ
+              </p>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -1098,6 +1106,9 @@ export default function SettingsPage() {
                   placeholder="เช่น นางสาวชมพูนุท บุญอากาศ"
                   className="w-full px-3 py-2.5 rounded-xl text-xs glass-input"
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  พิมพ์เว้นวรรคปกติได้เลย ระบบจะจัดเป็น 2 เคาะตามระเบียบราชการให้ตอนออกรายงานอัตโนมัติ
+                </p>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">

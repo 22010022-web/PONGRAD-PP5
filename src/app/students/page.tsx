@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase/client";
+import { formatThaiOfficialName } from "@/lib/utils";
 import {
   formatFullClassroom, formatShortClassroom,
   Student,
@@ -502,9 +503,12 @@ export default function StudentsPage() {
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
             ครูประจำชั้น:{" "}
-            {selectedClassroom?.homeroom_teacher_1_name || "ยังไม่ระบุ"}
+            {formatThaiOfficialName(
+              selectedClassroom?.homeroom_teacher_1_name,
+              "ยังไม่ระบุ"
+            )}
             {selectedClassroom?.homeroom_teacher_2_name
-              ? ` และ ${selectedClassroom.homeroom_teacher_2_name}`
+              ? ` และ ${formatThaiOfficialName(selectedClassroom.homeroom_teacher_2_name)}`
               : ""}
           </p>
         </div>
