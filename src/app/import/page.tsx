@@ -8,14 +8,27 @@ import {
   parsePP5Workbook,
   type ParsedPP5Workbook,
 } from "@/lib/excel-parser";
-import { formatShortClassroom } from "@/types/database";
+import {
+  downloadPP5TemplateExcel,
+  type TemplateIndicatorInput,
+  type TemplateStudentInput,
+  type TemplateSubjectInput,
+} from "@/lib/excel-template";
+import {
+  formatShortClassroom,
+  type StudentPrefix,
+  type StudentStatus,
+  type SubjectType,
+} from "@/types/database";
 import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BarChart3,
+  BookOpen,
   CheckCircle2,
+  Download,
   FileSpreadsheet,
   FileUp,
   Loader2,
@@ -55,6 +68,7 @@ function chunkArray<T>(items: T[], size: number): T[][] {
 
 export default function ImportExcelPage() {
   const {
+    activeYear,
     selectedClassroom,
     selectedClassroomId,
     setSelectedClassroomId,
@@ -68,6 +82,9 @@ export default function ImportExcelPage() {
   const [step, setStep] = useState<WizardStep>(1);
   const [dragging, setDragging] = useState(false);
   const [parsing, setParsing] = useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = useState<
+    "classroom" | "sample" | null
+  >(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [parsed, setParsed] = useState<ParsedPP5Workbook | null>(null);
   const [previewTab, setPreviewTab] = useState<"students" | "subjects">(
@@ -87,6 +104,123 @@ export default function ImportExcelPage() {
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState("");
   const [result, setResult] = useState<ImportReportSummary | null>(null);
+
+  const handleDownloadTemplate = async (mode: "classroom" | "sample") => {
+    setDownloadingTemplate(mode);
+    setParseError(null);
+    try {
+      let students: TemplateStudentInput[] | undefined;
+      let subjects: TemplateSubjectInput[] | undefined;
+
+      if (
+        mode === "classroom" &&
+        isConfigured &&
+        isSchemaReady &&
+        selectedClassroomId
+      ) {
+        const [{ data: stuRows }, { data: subRows }] = await Promise.all([
+          supabase
+            .from("students")
+            .select("seat_no, student_code, prefix, first_name, last_name, status")
+            .eq("classroom_id", selectedClassroomId)
+            .order("seat_no", { ascending: true }),
+          supabase
+            .from("subjects")
+            .select(
+              "id, subject_code, subject_name, subject_type, hours_per_year, ratio_formative, ratio_summative, sort_order"
+            )
+            .eq("classroom_id", selectedClassroomId)
+            .order("sort_order", { ascending: true }),
+        ]);
+
+        if (stuRows && stuRows.length > 0) {
+          students = stuRows.map(
+            (s: {
+              seat_no: number;
+              student_code: string;
+              prefix: StudentPrefix;
+              first_name: string;
+              last_name: string;
+              status: StudentStatus;
+            }) => ({
+              seat_no: s.seat_no,
+              student_code: s.student_code,
+              prefix: s.prefix,
+              first_name: s.first_name,
+              last_name: s.last_name,
+              status: s.status,
+            })
+          );
+        }
+
+        if (subRows && subRows.length > 0) {
+          const subjectIds = subRows.map((s: { id: string }) => s.id);
+          const { data: indRows } = await supabase
+            .from("indicators")
+            .select("subject_id, term, sort_order, title, max_score")
+            .in("subject_id", subjectIds)
+            .order("term", { ascending: true })
+            .order("sort_order", { ascending: true });
+
+          const indsBySub = new Map<string, TemplateIndicatorInput[]>();
+          (indRows || []).forEach(
+            (ind: {
+              subject_id: string;
+              term: number;
+              sort_order: number;
+              title: string;
+              max_score: number;
+            }) => {
+              const list = indsBySub.get(ind.subject_id) || [];
+              list.push({
+                term: ind.term === 2 ? 2 : 1,
+                sort_order: ind.sort_order,
+                title: ind.title,
+                max_score: ind.max_score,
+              });
+              indsBySub.set(ind.subject_id, list);
+            }
+          );
+
+          subjects = subRows.map(
+            (sub: {
+              id: string;
+              subject_code: string;
+              subject_name: string;
+              subject_type: SubjectType;
+              hours_per_year: number;
+              ratio_formative: number;
+              ratio_summative: number;
+            }) => ({
+              subject_code: sub.subject_code,
+              subject_name: sub.subject_name,
+              subject_type: sub.subject_type,
+              hours_per_year: sub.hours_per_year,
+              ratio_formative: sub.ratio_formative,
+              ratio_summative: sub.ratio_summative,
+              indicators: indsBySub.get(sub.id) || [],
+            })
+          );
+        }
+      }
+
+      downloadPP5TemplateExcel({
+        mode,
+        academicYear: activeYear,
+        classroom: selectedClassroom,
+        students,
+        subjects,
+      });
+    } catch (err: unknown) {
+      setParseError(
+        err instanceof Error
+          ? `ไม่สามารถสร้างไฟล์แม่แบบได้: ${err.message}`
+          : "ไม่สามารถสร้างไฟล์แม่แบบได้"
+      );
+    } finally {
+      setDownloadingTemplate(null);
+    }
+  };
 
   const handleFileSelected = async (file: File | null | undefined) => {
     if (!file) return;
@@ -643,6 +777,70 @@ export default function ImportExcelPage() {
       {/* STEP 1: Upload & Options */}
       {step === 1 && (
         <div className="glass-card rounded-3xl p-6 border border-white/80 space-y-6">
+          {/* Template Download Banner */}
+          <div className="rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/70 to-white border border-emerald-200/80 p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <FileSpreadsheet className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-display font-bold text-sm sm:text-base text-slate-800">
+                    ดาวน์โหลดไฟล์แม่แบบ Excel ปพ.5 (.xlsx) สำหรับกรอกข้อมูล
+                  </div>
+                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                    จัดตำแหน่งแถว/คอลัมน์ตรงกับระบบนำเข้า 100% พร้อมชีต{" "}
+                    <span className="font-bold text-emerald-800">&quot;คู่มือการกรอก&quot;</span>{" "}
+                    และสูตรเชื่อมรายชื่อนักเรียนอัตโนมัติทุกชีต ป้องกันการดึงข้อมูลผิดพลาด
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={downloadingTemplate !== null}
+                  onClick={() => handleDownloadTemplate("classroom")}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm transition-all"
+                >
+                  {downloadingTemplate === "classroom" ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
+                  <span>
+                    ดาวน์โหลดแม่แบบ (ห้อง {formatShortClassroom(selectedClassroom)})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={downloadingTemplate !== null}
+                  onClick={() => handleDownloadTemplate("sample")}
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 disabled:opacity-60 text-emerald-800 border border-emerald-200 text-xs font-bold transition-all"
+                >
+                  {downloadingTemplate === "sample" ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <BookOpen className="w-4 h-4" />
+                  )}
+                  <span>แม่แบบตัวอย่างเปล่า</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-600">
+              <span className="px-2.5 py-1 rounded-lg bg-white/80 border border-emerald-200/70 font-medium">
+                1. ห้ามเปลี่ยนชื่อชีตหรือแทรก/ลบแถวหลัก
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-white/80 border border-emerald-200/70 font-medium">
+                2. กรอกรายชื่อในชีต &quot;ข้อมูลนักเรียน&quot; แถว 8–52 (ต้องมีรหัสนักเรียน)
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-white/80 border border-emerald-200/70 font-medium">
+                3. ชีตคะแนน: ใส่คะแนนเต็มในแถว 7 (&gt; 0) · ขาดส่งพิมพ์ &quot;ร&quot; หรือ -1
+              </span>
+            </div>
+          </div>
+
           {/* Drag & Drop Box */}
           <div
             onDragOver={(e) => {
